@@ -6,7 +6,7 @@ Description: finds the jumps through a register and a PC-relative table in the l
 
 Usage (from the repository root):
     python tools/find_tables.py [listing] [symbols.txt] [rom folder or zip]
-    (defaults: build/listing/ddonpach.s, symbols.txt, rom)
+    (defaults: build/listing/esprade.s, symbols.txt, rom)
 
 It writes build/jump_table_symbols.txt: look through it, then add it to symbols.txt with
     Get-Content build\\jump_table_symbols.txt | Add-Content symbols.txt
@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import ddonpach_rom as rom  # noqa: E402
+import esprade_rom as rom  # noqa: E402
 from probe_table import decode  # noqa: E402
 
 SITE = re.compile(r"^\s+([0-9A-Fa-f]{6})\s+(jsr|jmp)\s+\((-?)\$([0-9a-fA-F]+),PC,[AD][0-7]\.[wl]\)")
@@ -64,7 +64,7 @@ def best_table(program, base):
 
 
 def main():
-    listing = Path(sys.argv[1] if len(sys.argv) > 1 else "build/listing/ddonpach.s")
+    listing = Path(sys.argv[1] if len(sys.argv) > 1 else "build/listing/esprade.s")
     symbols = Path(sys.argv[2] if len(sys.argv) > 2 else "symbols.txt")
     source = sys.argv[3] if len(sys.argv) > 3 else "rom"
     program = rom.build_program(rom.load_set(source))

@@ -103,10 +103,8 @@ if JAPAN:
     if "--out" not in sys.argv:
         sys.argv += ["--out", str(ROOT / "src_jpn")]
 
-try:
-    import call_tables  # noqa: E402  (how DonPachi's engine code is written, for the core: carried over as it is found)
-except ImportError:
-    call_tables = None
+# (how DonPachi's engine code is written, for the core: carried over as it is found; none until there is a file)
+call_tables = __import__("call_tables") if (TOOLS / "call_tables.py").exists() else None
 if call_tables:
     call_tables.install()
 

@@ -6,8 +6,9 @@ Cave's 68000 board. It is the third game of the family, after
 [DonPachi Recomp](https://github.com/CapsLock4284/DonPachi-Recomp) and
 [DoDonPachi Recomp](https://github.com/CapsLock4284/DoDonPachi-Recomp), and uses the same tools.
 
-**Status: just started.** The ROM set is read and the translator's profile is written; the program is not yet
-translated, and nothing plays yet. See `TODO.md` for the plan.
+**Status: early.** The whole program translates to C (1,840 routines) and runs on Cave68kSDK headless: it boots
+through the warning, the score ranking and the title to the player select. It is not yet checked against MAME, and
+there is no window port yet. See `TODO.md` for the plan.
 
 You need your own ROM set: MAME's `esprade` (World, 1998 4/22 International Ver.) or one of its Japanese clones
 `espradej` (1998 4/21) and `espradejo` (1998 4/14). No ROMs, and nothing extracted from them, are part of this

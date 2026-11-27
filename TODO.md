@@ -12,13 +12,23 @@
       start 00595A; the Japanese 00594E); the sprites as ROM_LOAD32_WORD_SWAP
 - [x] The translator's profile (`tools/game_profile.py`): the memory map, the frame wait (04F37C, as DonPachi's:
       "addq.b #1, $1011f9.l; tst.w $100f04.l; beq"), the program still carrying DonPachi's version string
-- [ ] The translation: DoDonPachi Recomp's `tools/call_tables.py` carried over (its addresses found in ESP Ra.De. by
-      `tools/match_code.py`: 17 to 24 of DoDonPachi's ~30 found at once, the rest by reading the code), until
-      `python tools/decompile.py --check` is clean. Without it: 95 routines found, 6 problems (jumps through tables
-      at 00092C, 045E76, 065AB0; stacks at 005370, 045768, 047410)
-- [ ] Cave68kSDK: ESP Ra.De.'s board description (src/boards/esprade.c); 32-bit word-swapped ROM loads; three
-      8-bit layers; the 013's zooming sprites, 8 bits a pixel
-- [ ] It boots (a test tool, as DoDonPachi Recomp's tests/boot.c); then checked frame by frame against MAME's 68000
-      (tools/cref), the slowdown with it
+- [x] The translation (26-27-11-2026): DoDonPachi Recomp's `tools/call_tables.py` carried over, its addresses moved
+      (DODONPACHI_TO_ESPRADE: found by `tools/match_code.py` and checked side by side; DoDonPachi's own code ESP Ra.De.
+      hasn't left out), and ESP Ra.De.'s own: the object types' table (00BF24, 207 types), a two-level table of stubs
+      (03FEE0), a table of 2-byte places (053016: 052FC2, 052FD6, 043B46), an octant's 8 snippets (051B3E), the stage
+      routines (050938; the empty table at 05206A: UNTAKEN_JUMPS), two returns the game never takes with the stack
+      uneven (RETURNS_NEVER_TAKEN: 045768, 049BAA), and a byte five routines read from their caller's stack
+      (PASSED_PUSHES / PASSED_READS: 03AF1C's, through the runtime's m68k_passed). All 1,840 routines translate, no
+      gotos (`python tools/decompile.py`: about 20 minutes' analysis, 36 in all)
+- [x] Cave68kSDK: ESP Ra.De.'s board description (src/boards/esprade.c); 32-bit word-swapped ROM loads
+      (CAVE_LOAD_LONG_SWAPPED); the 013's zooming sprites (CAVE_SPRITES_013_ZOOM, sprite013.cpp's draw_sprites and
+      draw_single_sprite_zoom), 8 bits a pixel (sprite_bits); m68k_passed. DonPachi's pictures the same with it
+      (panels_shot, classic and gadgets); the sprites checked by tests/sprite_sheet (the graphics read as pictures)
+- [x] It boots (tests/boot.c, 27-11-2026): the warning ("1998 4/22 INTERNATIONAL VER."), the score ranking, the
+      title, a coin and Start, the player select with its countdown and its demo of the shots; no unmapped reads or
+      writes in 1,200 frames
+- [ ] Checked frame by frame against MAME's 68000 (tools/cref, as DoDonPachi Recomp's), the slowdown with it; then
+      against the real MAME (tools/mame, as DonPachi Recomp's dp_check.lua)
+- [ ] The sound (the YMZ280B, as DoDonPachi's): heard; its music and voices grouped
 - [ ] The window port, from DoDonPachi Recomp's (with the SDK's port kit)
 - [ ] The Japanese versions
