@@ -1,0 +1,13 @@
+# ESP Ra.De.: the names of the program's routines and variables, one a line: address, kind (func, code, data, var),
+# name, and for a variable its type. Addresses are ESP Ra.De.'s (World program).
+# Found so far by its likeness to DonPachi's engine (as DoDonPachi Recomp's symbols.txt: the same code there).
+
+# the reset vector's code
+00595A  func  reset
+# the level 1 interrupt (the VBLANK's): sets frame_flag (DoDonPachi's 000622)
+00061A  func  level_1_interrupt
+# clears frame_flag and spins until the interrupt sets it (DoDonPachi's 05718E); its loop at 04F37C is the profile's
+# FRAME_WAIT
+04F35E  func  wait_for_frame
+
+100F04  var  frame_flag     u16
