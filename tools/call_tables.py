@@ -521,6 +521,8 @@ def stack_effect(instruction):
         return 0
     if mnemonic == "pea":
         return 0 if instruction.address in PUSHED_RETURNS else -4    # (10. a call: see PUSHED_RETURNS)
+    if instruction.address in SAVED_WORDS or instruction.address in SAVED_WORDS.values():
+        return 0    # (SAVED_WORDS: the runtime keeps them)
     if len(operands) == 2 and operands[1].mode == "areg" and operands[1].reg == "A7":
         source = operands[0]
         if mnemonic == "lea" and source.mode == "disp" and source.reg == "A7":
@@ -602,6 +604,14 @@ MAX_DEPTHS = 2           # places of the stack one block may be reached with: 02
 # static pass running the pop loop on past the pushes) is one the game never goes: it ends there (lost_stack()),
 # not followed on through more places, which would use up the places the game's own ways need.
 MORE_DEPTHS = {H(0x02C5B8): (16, {H(0x02C5C2): 11})} if H(0x02C5B8) is not None else {}
+# Words pushed in a loop and popped back after a call, too many for MORE_DEPTHS' copies: {the push: the pop}.
+# ESP Ra.De.'s 03B7D8 (a case of 03787A) pushes the first word of each of its records from A6, ($4,A5) + 1 of them
+# (32 at its first time, VBLANK 124,191 of the INVINCIBLE run: until then the C stopped there, lost_stack()), with
+# 03B7EE "move.w (A0), -(A7)", calls 0335B6, then pops them back into the records last first, 03B812 "move.w (A7)+,
+# (A0)". 40 places for its blocks (MORE_DEPTHS) made the translation run for hours; here the push and the pop leave
+# the stack pointer alone and the words go to the runtime's m68k_saved (game/support.h), in the same order. The
+# instructions' time is the same (the blocks' timing comes from the instructions)
+SAVED_WORDS = {game_profile.here(0x03B7EE): game_profile.here(0x03B812)}
 
 
 def first_int(label):
@@ -1389,6 +1399,15 @@ def install():
             block.statements.append(stop)
             block.end = ir.Return()
             return None
+        if address in SAVED_WORDS or address in SAVED_WORDS.values():
+            # (SAVED_WORDS: "move.w (A0), -(A7)" and "move.w (A7)+, (A0)", the word kept by the runtime; the flags
+            # they set go unread: a dbra follows each)
+            from v60 import ir
+            name = "save_word" if address in SAVED_WORDS else "restore_word"
+            keep = ir.Effect(name, (ir.Reg(8),))    # (A0)
+            keep.origin = address
+            block.statements.append(keep)
+            return None
         if address in PASSED_PUSHES:
             # (PASSED_PUSHES: the byte pushed, also to the runtime for the routines then called)
             from v60 import ir
@@ -1447,6 +1466,10 @@ def install():
     def effect(self, statement):
         if statement.name == "pass_value":
             return [f"m68k_passed = {self.exact(statement.args[0])};"]
+        if statement.name == "save_word":
+            return [f"m68k_saved[m68k_saved_count++ & (M68K_SAVED_MOST - 1)] = mem_read16({self.exact(statement.args[0])});"]
+        if statement.name == "restore_word":
+            return [f"mem_write16({self.exact(statement.args[0])}, m68k_saved[--m68k_saved_count & (M68K_SAVED_MOST - 1)]);"]
         return original_effect(self, statement)
 
     def helper(self, name, args, bits):

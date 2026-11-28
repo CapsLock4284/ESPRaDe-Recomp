@@ -12,10 +12,11 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
   `sprite_sheet` (the sprites' graphics without the program).
 - The check against MAME's 68000: `tools/cref` (`cref_timed`, built by `tools/cref/build.sh`) and
   `tests/slowdown_check` with `tests/slowdown_compare.py`, as DoDonPachi Recomp's; probes for finding a difference
-  (IRQLOG, WRITELOG, PROBELOG).
+  (IRQLOG, WRITELOG, PROBELOG, RAMLOG, SHOTS: pictures every N VBLANKs); INVINCIBLE=1 in both for the long runs.
 
 ### Fixed
 - Found by the check against MAME's 68000: a table call's "returns for its caller too" flag kept one function too far
   (045E5C's last 48 cycles lost every frame), the third "pea (d16,PC)" call (0033CE), the last cases of five jump
-  tables (012B5C, 006C74, 04A65A, 04A078/04A13E, 04EEAC: sprites left undrawn). 45,000 VBLANKs now the same as MAME's
+  tables (012B5C, 006C74, 04A65A, 04A078/04A13E, 04EEAC: sprites left undrawn), a boss's words pushed in a loop
+  (03B7D8: the program stopped there). 300,000 VBLANKs (the first loop and most of the second) now the same as MAME's
   68000 at every frame, slowdown included.

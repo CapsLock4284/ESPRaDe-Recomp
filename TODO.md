@@ -40,7 +40,16 @@
         ($3c) is wider than its 11 records, left as it is
   - [x] 45,000 VBLANKs (`cref_timed --frames 45000 --play`, `slowdown_check 45000`): every game frame the same, the
         same 699 slowed down (27-11-2026)
-  - [ ] longer runs and more of the game played (later stages, deaths, the continue, the ending), then the real MAME
+  - [x] player 1 kept from harm for the longer runs (INVINCIBLE=1: $102748, the time without harm after a life,
+        found from the work RAM: player 1's record at $10270A, +$3E)
+  - [x] words a routine pushes in a loop and pops back (03B7D8, a boss's 32 records): the C stopped there
+        (lost_stack, VBLANK 124,191); MORE_DEPTHS' copies made the translation run for hours, so the runtime keeps
+        them (SAVED_WORDS, the SDK's m68k_saved)
+  - [x] 300,000 VBLANKs, INVINCIBLE (83 minutes: the first loop to its end, the second loop into its 5th stage),
+        every game frame the same, the same 13,130 slowed down (28-11-2026; run in the cloud workspace: cref_timed
+        takes about 6 minutes for it)
+  - [ ] deaths, the continue and both players in the long runs (the INVINCIBLE run never dies); the real MAME
+  - [ ] 0475DE (lost_stack in the C: "move (A7)+, SR; movem.l (A7)+" then rts): not yet looked at; never reached so far
   - [ ] (a nit) the sound chip's register writes: MAME's word has the register's high byte the program had in D0
         (3f09), the port's 0009; the YMZ280B reads only the low byte
 - [ ] The sound (the YMZ280B, as DoDonPachi's): heard; its music and voices grouped

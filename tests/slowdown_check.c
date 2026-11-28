@@ -6,16 +6,19 @@
      cref_timed --rom rom/esprade.zip --frames 18000 --play --waits mame_waits.txt
      slowdown_check 18000
      python3 tests/slowdown_compare.py mame_waits.txt slowdown_waits.txt
-   NOPLAY=1: no inputs (the attract mode, as cref_timed without --play). (INVINCIBLE=1:
-   DoDonPachi's; not yet for ESP Ra.De.)
+   NOPLAY=1: no inputs (the attract mode, as cref_timed without --play). INVINCIBLE=1: player 1 kept
+   from harm from VBLANK 1,500 ($102748, the time without harm after a life, held at $80; cref_timed the same).
    CYCLELOG=FILE: each game frame's cycle as it comes to its wait (cref_timed CYCLELOG the same).
-   DUMPFRAME=N: the board's memories at game frame N's wait in port_dump.bin (cref_timed's: mame_dump.bin) */
+   DUMPFRAME=N: the board's memories at game frame N's wait in port_dump.bin (cref_timed's: mame_dump.bin).
+   RAMLOG=FILE RAMFROM=A RAMTO=B: the work RAM at the waits of game frames A to B, 64 KB each, in FILE.
+   SHOTS=N: the picture every N VBLANKs (shot_NNNNNN.ppm; it draws only: the run is the same) */
 #include "cave/board.h"
 #include "cave/boards.h"
 #include "cave/machine.h"
 #include "cave/program.h"
 #include "cave/rom_set.h"
 #include "cave/sound.h"
+#include "cave/video.h"
 
 #include <inttypes.h>
 #include <stdbool.h>
@@ -63,6 +66,16 @@ static void at_wait(void)
 	}
 	if (getenv("DUMPFRAME") && game_frames == strtoull(getenv("DUMPFRAME"), NULL, 10))
 		cave_dump("port_dump.bin");
+	if (getenv("RAMLOG") && game_frames >= strtoull(getenv("RAMFROM") ? getenv("RAMFROM") : "0", NULL, 10)
+			&& game_frames <= strtoull(getenv("RAMTO") ? getenv("RAMTO") : "0", NULL, 10))
+	{
+		/* (a probe: the work RAM at each game frame's wait from RAMFROM to RAMTO, 64 KB a frame, one after another) */
+		static FILE *ram;
+		if (!ram)
+			ram = fopen(getenv("RAMLOG"), "wb");
+		for (uint32_t address = CAVE_WORK_RAM; ram && address < CAVE_WORK_RAM + CAVE_WORK_RAM_SIZE; address++)
+			fputc(*cave_work_ram_byte(address), ram);
+	}
 	if (waits)
 		fprintf(waits, "%" PRIu64 " %" PRIu64 " %016" PRIx64 "\n", game_frames, vblanks_by_now(), cave_state_hash());
 }
@@ -123,6 +136,31 @@ int main(int argc, char **argv)
 			lagged++;
 		arrived = false;
 		cave_board.in0 = (uint16_t)~(getenv("NOPLAY") ? 0u : player_inputs(cave_board.frame));
+		if (getenv("INVINCIBLE") && cave_board.frame > 1500u)
+			*cave_work_ram_byte(0x102748u) = 0x80u;    /* (player 1's time without harm after a life: held) */
+		if (getenv("SHOTS") && cave_board.frame % strtoull(getenv("SHOTS"), NULL, 10) == 0u)
+		{
+			/* (a probe: the picture every SHOTS VBLANKs, shot_NNNNNN.ppm, as the cabinet shows it) */
+			static uint32_t screen[VIDEO_WIDTH * VIDEO_HEIGHT], turned[VIDEO_WIDTH * VIDEO_HEIGHT];
+			char name[32];
+			FILE *file;
+
+			video_latch_sprites();
+			video_draw(screen);
+			video_rotated(screen, turned);
+			snprintf(name, sizeof(name), "shot_%06" PRIu64 ".ppm", cave_board.frame);
+			if ((file = fopen(name, "wb")) != NULL)
+			{
+				fprintf(file, "P6 %d %d 255\n", VIDEO_HEIGHT, VIDEO_WIDTH);
+				for (int i = 0; i < VIDEO_WIDTH * VIDEO_HEIGHT; i++)
+				{
+					fputc(turned[i] >> 16 & 255, file);
+					fputc(turned[i] >> 8 & 255, file);
+					fputc(turned[i] & 255, file);
+				}
+				fclose(file);
+			}
+		}
 	}
 	if (waits)
 		fclose(waits);

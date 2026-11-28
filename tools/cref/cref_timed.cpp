@@ -21,7 +21,9 @@
  *                compares them)
  *      --hashes  a line per VBLANK, "vblank lagged hash"
  *      --play    the inputs of tests/slowdown_check's player (by the VBLANK: coins, Start, firing, sweeping)
- *      (INVINCIBLE=1, DoDonPachi's: not yet for ESP Ra.De., its time without harm not found)
+ *      INVINCIBLE=1 (environment, with --play): player 1 kept from harm from VBLANK 1,500 on (the time without harm after
+ *                a life, $102748: player 1's record at $10270A, +$3E, 239 frames after a life; held at $80 as the
+ *                inputs are set), the same in tests/slowdown_check with INVINCIBLE=1
  *    For finding where the port goes another way (environment):
  *      DUMPFRAME=N    the board's memories at game frame N's wait, in mame_dump.bin (the port's: port_dump.bin)
  *      TRACE_FRAME=N  every instruction of game frame N's work, in mame_trace.txt (the port's, built from
@@ -169,6 +171,8 @@ u16 acknowledge(offs_t address, u16 mem_mask)
 		   harness sets them, its frame coming as the 68000 takes the interrupt) */
 		g_play = false;
 		cave_board.in0 = uint16_t(~player_inputs(cave_board.frame));
+		if (getenv("INVINCIBLE") && cave_board.frame > 1500u)
+			*cave_work_ram_byte(0x102748u) = 0x80u;    /* (player 1's time without harm after a life: held) */
 	}
 	if (g_waiting && ((address >> 1) & 7) == 1 && cave_board.vblank_irq)
 	{

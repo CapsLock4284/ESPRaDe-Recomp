@@ -8,8 +8,8 @@ Cave's 68000 board. It is the third game of the family, after
 
 **Status: early.** The whole program translates to C (1,844 routines) and runs on Cave68kSDK headless: it boots
 through the warning, the score ranking and the title to the player select. Checked against MAME's 68000 frame by
-frame (`tools/cref`, `tests/slowdown_check`), slowdown included: 45,000 VBLANKs (12.5 minutes) the same at every
-frame. Not yet checked against the real MAME, no sound checks, and there is no window port yet. See `TODO.md` for
+frame (`tools/cref`, `tests/slowdown_check`), slowdown included: 300,000 VBLANKs (83 minutes: the first loop to its
+end and the second into its 5th stage) the same at every frame. Not yet checked against the real MAME, no sound checks, and there is no window port yet. See `TODO.md` for
 the plan.
 
 You need your own ROM set: MAME's `esprade` (World, 1998 4/22 International Ver.) or one of its Japanese clones
