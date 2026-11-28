@@ -24,6 +24,9 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
 - **The menus' entries fit their pages**: a page with more entries than fit puts them a little closer together, so
   none runs into the hints at the foot, and a label too long for its value is cut short rather than running into
   it.
+- **BACKGROUND DIM**: SETTINGS > GRAPHICS > BACKGROUND DIM darkens the stages' backgrounds, OFF or 10% to 70%, so
+  the bullets stand out more; the ships, bullets, items and the score stay as they are. Also `background_dim` in
+  the ini. The picture only: the game, replays and the slowdown are the same.
 - **Autofire, as MAME's**: an AUTOFIRE button (V, or Y on a gamepad) that presses button A for a number of frames,
   then lets it go for a number, over and over while held (CONTROLS: AUTOFIRE ON, AUTOFIRE OFF, 1-8 frames each; 1
   and 1 by default).
