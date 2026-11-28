@@ -19,7 +19,7 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
   arcade's wiring does). On by default; CONTROLS > OPPOSITE DIRS (LAST WINS or BOTH), or `last_direction_wins` in
   `esprade.ini`.
 - **CRT CURVE**: SETTINGS > GRAPHICS > CRT CURVE sets the CRT look's curve on its own: FLAT keeps the CRT's lines,
-  phosphor stripes and glow on a flat screen; LIGHT or FULL; AS CRT (the default) is the curve of the CRT level
+  phosphor stripes and glow on a flat screen; or 10% to 100%; AS CRT (the default) is the curve of the CRT level
   chosen, as before.
 - **The menus' entries fit their pages**: a page with more entries than fit puts them a little closer together, so
   none runs into the hints at the foot, and a label too long for its value is cut short rather than running into
@@ -33,6 +33,11 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
 - The check against MAME's 68000: `tools/cref` (`cref_timed`, built by `tools/cref/build.sh`) and
   `tests/slowdown_check` with `tests/slowdown_compare.py`, as DoDonPachi Recomp's; probes for finding a difference
   (IRQLOG, WRITELOG, PROBELOG, RAMLOG, SHOTS: pictures every N VBLANKs); INVINCIBLE=1 in both for the long runs.
+
+### Changed
+- **CRT as a percentage**: SETTINGS > GRAPHICS > CRT is OFF or 10% to 100% in steps of 10 (it was OFF, LIGHT
+  or FULL), and `crt` in `esprade.ini` takes any number from 0 to 100 for a look between the steps. An ini
+  that still says `light` or `full` reads as 60% or 100%, the same look as before.
 
 ### Fixed
 - Found by the check against MAME's 68000: a table call's "returns for its caller too" flag kept one function too far
