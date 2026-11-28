@@ -1,0 +1,2228 @@
+/**
+ *    Name:        main.c
+ *    Description: ESP Ra.De. in a window, on SDL2: the translated program, its picture, its sound, the keys and
+ *                 gamepads
+ *    Version:     0.1.0 (draft)
+ *    Created:     28-11-2026
+ *
+ *    license:BSD-3-Clause
+ *    DoDonPachi Recomp's window port (ports/sdl2/main.c), with ESP Ra.De.'s memory (game_memory.h): the window and
+ *    its video settings (scaling, the CRT look, the pixel-art scalers, rotation), the sound, the controls, the
+ *    EEPROM, the save states, fast forward, free play, the high scores, replays, MAME's cheat files, the main menu
+ *    and the options menu (menu.h). Not yet for ESP Ra.De. (later.c): the side panels, training, achievements,
+ *    statistics, the hitbox, the port's own cheats and --playtest; the test mode's settings set from the menus
+ *    (the difficulty, the auto-fire: ESP Ra.De.'s EEPROM is laid out its own way).
+ *
+ *    Usage: esprade [--settings PATH] [--rom PATH] [--scale N] [--monitor N] [--no-sound] [--eeprom PATH]
+ *                    [--cheats FILE] [--cheat NAME ...] [--list-cheats]
+ *      --settings PATH the settings file (default: esprade.ini beside the program (paths.h); settings.h): the options
+ *                      below and the keys and gamepad buttons of both players. Written with the defaults when it is
+ *                      not there; the options below go over it for the run
+ *      --rom    the ROM set: MAME's esprade.zip, or a folder holding it or its files (default: rom). Read on the
+ *               first run only: its contents are kept in esprade.dat beside the program, read from then on; given
+ *               on the command line, the set is read and extracted again
+ *      --scale  the window's size, in times the picture's 240 x 320 (default 3)
+ *      --monitor N     opens on monitor N (1 to 8, as SETTINGS > GRAPHICS > MONITOR numbers them; 0: the main one),
+ *                      for this run ([window] monitor in the settings keeps one)
+ *      --no-sound      plays no sound
+ *      --eeprom PATH   where the EEPROM is kept: the test mode's settings (default: esprade.eeprom beside the
+ *                      program). 128 bytes, as MAME's nvram/esprade/eeprom, which can be copied there. A new one
+ *                      starts from the ROM set's
+ *      --cheat NAME    turns on the cheat of the cheat file whose name holds NAME, as many times as there are cheats;
+ *                      NAME=VALUE picks a value where the cheat asks for one
+ *      --cheats FILE   the cheat file, MAME's format (default: cheats/esprade.xml)
+ *      --list-cheats   lists the cheat file's cheats
+ *
+ *    Controls (the defaults: esprade.ini changes them): keys arrows, Z shot (button A), X laser (B), C guard (C),
+ *          1 start,
+ *          5 coin, F2 the service switch (held a moment in the attract mode: the test mode); player 2 R F D G, A S,
+ *          2, 6.
+ *          Gamepads (the first plugged in is player 1's, the second player 2's; the Xbox layout's names): d-pad or
+ *          left stick move, A shot, B laser, X guard, Start start. Keys and gamepads work together.
+ *          F3 resets the game, F4 the test mode (the service switch held for you; at the title or in the attract
+ *          mode, after the warning screen), F9 the FPS meter, F11 or Alt+Enter full screen, Escape or the gamepad's
+ *          View button the options menu (QUIT TO DESKTOP there).
+ *    Fast forward: held, LB on the gamepad or Tab ([hotkeys] fast_forward; [game] fast_forward_speed, 4 by default).
+ *    Save states: F5 keeps the game as it is now, F8 goes back to it, in the chosen slot of 5 (F6 / F7), in memory
+ *          until the program closes.
+ *    The picture: each frame shown as the board shows it, as its VBLANK comes (the look-ahead: look_ahead); [game]
+ *    arcade_timing true draws it as the game's vblank interrupt returns, a frame later (as MAME).
+ *    Free play ([game] free_play, on by default): Start drops in the coins a game needs (cave/free_play.h).
+ *    High scores: kept in esprade.hiscore beside the program (hiscore.h; the game options' SAVE HIGH SCORES, or
+ *          [game] save_high_scores); not saved from a game that had a cheat on or went back to a save state.
+ *    The start's WARNING screen (9 seconds) is run at once, unseen ([game] skip_warning, on by default).
+ *    Replays: each arcade game recorded (replay.h); at its game over the question whether to keep it (replays/ beside the
+ *          program), played back from the main menu's REPLAYS (fast forward works; STOP REPLAY in the options).
+ *    Main menu: as the program starts (START GAME, SETTINGS, QUIT TO DESKTOP; [game] main_menu), and from the options'
+ *          MAIN MENU (the game reset); the game waits at its start while it is up, and runs from there with START GAME.
+ */
+#include "achievements.h"
+#include "crash_log.h"
+#include "layer_filter.h"
+#include "file_save.h"
+#include "game_watch.h"
+#include "stats.h"
+#include "crt.h"
+#include "hiscore.h"
+#include "hitbox.h"
+#include "widgets.h"
+#include "menu.h"
+#include "own_cheats.h"
+#include "paths.h"
+#include "replay.h"
+#include "rom_drop.h"
+#include "training.h"
+#include "updater.h"
+#include "ui_sound.h"
+#include "scaler.h"
+#include "settings.h"
+#include "pads.h"
+#include "playtest.h"
+#include "gadgets.h"
+#include "game_memory.h"
+#include "window_icon.h"
+
+#include "cave/boards.h"
+#include "cave/cheats.h"
+#include "cave/free_play.h"
+#include "cave/machine.h"
+#include "cave/program.h"
+#include "cave/rom_set.h"
+#include "cave/sound.h"
+#include "cave/video.h"
+
+#include <SDL.h>
+
+#include <stdio.h>
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#ifndef ESPRADE_VERSION
+#define ESPRADE_VERSION "dev"
+#endif
+
+/* the settings: esprade.ini, then the command line (settings.h) */
+static settings options, file_options;    /* (in use: the file's and the command line's; the file's alone) */
+static char settings_path[1024];
+static SDL_Window *window;
+static int running = 1;
+static bool fast_forwarding;
+static bool training_on;     /* a training game (training.h): the main menu's TRAINING, until a reset or the main
+                                menu */
+
+/* The game's speed now, in %: a training game's SPEED (options.training_speed) while it plays, else the arcade's,
+   100. Slower, the board's frames come further apart (the game itself the same, frame for frame: its slowdown and
+   patterns as they are, all slower) and its sound is stretched with them, lower, as a tape played slow */
+static int game_speed(void)
+{
+	return training_on && !menu_is_open() && options.training_speed >= 50 && options.training_speed < 100
+		? options.training_speed : 100;
+}
+static bool state_loaded;    /* this game went back to a save state, or had a cheat on: its scores are not kept
+                                (until the next game: hiscore.h) */
+static bool reset_asked;    /* a reset asked for this frame (the look-ahead's state would undo it: look_ahead) */
+
+/* ---- the gamepads (pads.h) ---- */
+
+static pad_device pads[2];    /* player 1's, player 2's: the first two plugged in */
+
+static uint16_t pad_inputs(int player)
+{
+	return pads_board_inputs(&pads[player], (const pad_input (*)[BINDINGS_MAX])options.buttons[player],
+		options.left_stick[player], options.stick_dead[player]);
+}
+
+/* ---- the hotkeys: what the port does itself ([hotkeys]) ---- */
+
+#define SERVICE_MENU_FRAMES 150    /* the service switch held for the player: ESP Ra.De. goes to its test mode once
+                                      the switch has been held a little while (30 frames do, 10 don't: tried
+                                      headless), in the attract mode (not on the warning screen, nor at the reset) */
+
+static unsigned service_held;      /* frames the service switch is still held for the player */
+static bool hotkey_was_down[HOTKEYS];
+
+static void state_action(bool save);
+static void state_slot_hotkey(int step);
+
+static bool hotkey_down(int hotkey)
+{
+	const Uint8 *const keys = SDL_GetKeyboardState(NULL);
+
+	for (int binding = 0; binding < BINDINGS_MAX; binding++)
+	{
+		const SDL_Scancode key = options.hot_keys[hotkey][binding];
+
+		if (key != SDL_SCANCODE_UNKNOWN && keys[key])
+			return true;
+		for (int player = 0; player < 2; player++)
+			if (pads_pressed(&pads[player], options.hot_buttons[hotkey][binding]))
+				return true;
+	}
+	return false;
+}
+
+/* The board's start: its self-test, then the WARNING screen, about 515 frames (9 seconds) after each reset before
+   the attract mode's first picture (the SCORE RANKING). With [game] skip_warning its frames are run unseen, at once
+   (all of them, as the board runs them: the game the same). Over when the game's mode ($10240A, game_memory.h) is
+   first set: 0 through the warning, 2 for the attract mode; at most WARNING_FRAMES_MOST */
+#define WARNING_FRAMES_MOST 900
+#define WARNING_FRAMES_LEAST 300      /* (the warning is never over sooner) */
+#define WARNING_FRAMES_AT_ONCE 600    /* (a frame of the window's at most: it answers meanwhile) */
+
+static bool warning_showing(void)
+{
+	static bool over;              /* (since the last reset: the flag is clear again in a game, 2,400 frames from the
+	                                  reset a game started at once would be run unseen too) */
+	const uint64_t frames = program_frames_since_reset();
+
+	if (frames == 0u || reset_asked)
+	{
+		over = false;              /* (a reset, or one asked for: it comes with the next frame, the count from it;
+		                              a save state put back keeps its own count, never 0) */
+		return true;
+	}
+	/* (the mode looked at from WARNING_FRAMES_LEAST on: after a reset the work RAM still holds the last run's
+	   until the game's start clears it) */
+	if (!over && (frames >= WARNING_FRAMES_MOST || (frames >= WARNING_FRAMES_LEAST && gm_word(GM_MODE) != 0u)))
+		over = true;
+	return !over;
+}
+
+/* A hotkey pressed (not held from before): the reset, or the test mode (the service switch held for the player); the
+   save states (fast forward is held: the main loop asks hotkey_down) */
+static void replay_end(void);
+
+static void hotkeys(void)
+{
+	for (int hotkey = HOTKEY_RESET; hotkey <= HOTKEY_SERVICE_MENU; hotkey++)
+	{
+		const bool down = hotkey_down(hotkey);
+
+		if (down && !hotkey_was_down[hotkey])
+		{
+			if (hotkey == HOTKEY_SERVICE_MENU)
+			{
+				service_held = SERVICE_MENU_FRAMES;    /* (no reset: the game looks at the switch after its warning) */
+				menu_notice("THE TEST SWITCH HELD");
+			}
+			else if (replay_playing())
+				replay_end();    /* (a replay playing: stopped, the main menu's replays) */
+			else
+			{
+				program_reset();
+				reset_asked = true;
+				service_held = 0;
+				free_play_reset();
+				hiscore_reset();
+				widgets_reset();
+				training_on = false;
+				state_loaded = false;
+				crash_log_reset(options.slowdown, rom_set.version, options.save_high_scores ? hiscore_table() : NULL);
+				replay_reset();
+				game_watch_reset();
+				menu_notice("RESET");
+			}
+		}
+		hotkey_was_down[hotkey] = down;
+	}
+	for (int hotkey = HOTKEY_SAVE_STATE; hotkey <= HOTKEY_SLOT_NEXT; hotkey++)
+	{
+		const bool down = hotkey_down(hotkey);
+
+		if (down && !hotkey_was_down[hotkey])
+		{
+			if (hotkey == HOTKEY_SLOT_PREVIOUS || hotkey == HOTKEY_SLOT_NEXT)
+				state_slot_hotkey(hotkey == HOTKEY_SLOT_NEXT ? 1 : -1);
+			else if (replay_playing())
+				menu_notice("NO SAVE STATES IN A REPLAY");
+			else
+				state_action(hotkey == HOTKEY_SAVE_STATE);
+		}
+		hotkey_was_down[hotkey] = down;
+	}
+}
+
+/* what the player holds on their keys and gamepad: the board's input bits, 1 = held */
+static uint16_t held_inputs(int player)
+{
+	const Uint8 *const keys = SDL_GetKeyboardState(NULL);
+	uint16_t pressed = pad_inputs(player);
+
+	for (int action = 0; action < ACTIONS; action++)
+		for (int binding = 0; binding < BINDINGS_MAX; binding++)
+			if (options.keys[player][action][binding] != SDL_SCANCODE_UNKNOWN
+					&& keys[options.keys[player][action][binding]])
+				pressed |= settings_action_bits[action];
+	return pressed;
+}
+
+/* what the game does not see until it is let go: what was held as the menu closed (the A that chose RESUME is no
+   shot) */
+static uint16_t ignored[2];
+
+static void ignore_held_inputs(void)
+{
+	ignored[0] = held_inputs(0);
+	ignored[1] = held_inputs(1);
+}
+
+/* The inputs from the keys and the gamepads held: active low */
+static void read_keys(void)
+{
+	uint16_t pressed[2];
+
+	for (int player = 0; player < 2; player++)
+	{
+		const uint16_t held = held_inputs(player);
+
+		ignored[player] &= held;    /* (let go: seen again) */
+		pressed[player] = (uint16_t)(held & ~ignored[player]);
+	}
+	if (service_held)
+	{
+		pressed[0] |= CAVE_SERVICE;
+		service_held--;
+	}
+	cave_board.in0 = (uint16_t)~pressed[0];
+	cave_board.in1 = (uint16_t)~pressed[1];
+	if (options.free_play)
+		free_play_inputs();    /* (a Start with too few credits: the coins first) */
+}
+
+static void show_problem(const char *problem)
+{
+	fprintf(stderr, "The game does not start: %s\n", problem);
+	SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "ESP Ra.De.", problem, NULL);
+}
+
+/* ---- the game's data: extracted from the ROM set on the first run, read from then on (no .zip needed) ---- */
+
+/* beside the program: each version's set's contents (never in the repository) */
+static const char *const data_files[2] = { "esprade.dat", "esprade_jpn.dat" };
+
+static bool data_extracted;
+static bool version_fell_back;    /* the settings' Japanese version not there at the start: the World one */
+
+/* the World data just extracted (the first run): the Japanese version's too if its set is there, so that choosing
+   JAPAN later needs no window (a build without the Japanese program: nothing). Not when its data is there already */
+static bool japan_wanted(const char *japan_path)
+{
+	FILE *const file = program_has_version(1) ? fopen(japan_path, "rb") : NULL;
+
+	if (file)
+		fclose(file);
+	return program_has_version(1) && !file;
+}
+
+/* The version's extracted data beside the program; without it (the first run, or a damaged file), the ROM set ('rom'
+   in the settings), then its contents saved as the data for next time. 'rom_given': the command line's --rom, read
+   (and extracted) whatever data there is */
+static const char *game_data_open(int version, bool rom_given)
+{
+	char path[1024], japan_path[1024];
+	const char *data_problem = "--rom given", *rom_problem, *save_problem;
+
+	snprintf(path, sizeof(path), "%s%s", paths_folder(), data_files[version]);
+	snprintf(japan_path, sizeof(japan_path), "%s%s", paths_folder(), data_files[1]);
+	if (!rom_given && (data_problem = rom_set_load_data_version(path, version)) == NULL)
+		return NULL;
+	if ((rom_problem = rom_set_load_version(options.rom, version)) != NULL && version == 1)
+	{
+		/* (the Japanese chips alone, espradej.zip: the World set's other chips, from its data or its set) */
+		char world[1024];
+
+		snprintf(world, sizeof(world), "%s%s", paths_folder(), data_files[0]);
+		if ((rom_set.program && rom_set.version == 0) || rom_set_load_data_version(world, 0) == NULL
+				|| rom_set_load_version(options.rom, 0) == NULL)
+			rom_problem = rom_set_load_clone_over(options.rom, 1);
+	}
+	if (rom_problem != NULL)
+	{
+		/* no data and no set: a window asks for the set to be dropped onto it */
+		bool saved;
+
+		fprintf(stderr, "%s (%s): the ROM set is asked for\n", rom_problem, data_problem);
+		if (version == 0 && japan_wanted(japan_path))
+		{
+			/* (the first run: the World set, then the Japanese one in the same window, or both from a merged set) */
+			bool japan_saved;
+
+			if (!rom_drop_screen_both(path, japan_path, "NO ESPRADE.DAT, AND NO ESPRADE.ZIP IN THE 'ROM' FOLDER",
+					&saved, &japan_saved))
+				return "";
+		}
+		else if (!rom_drop_screen_version(path, version ? "NO ESPRADE_JPN.DAT, AND NO ESPRADEJ.ZIP IN THE 'ROM' FOLDER"
+				: "NO ESPRADE.DAT, AND NO ESPRADE.ZIP IN THE 'ROM' FOLDER", &saved, version))
+			return "";    /* (the window closed: no game, no message) */
+		data_extracted = saved;
+		return NULL;
+	}
+	if ((save_problem = rom_set_save_data(path)) != NULL)
+		fprintf(stderr, "the game's data was not saved: %s (the ROM set is read again next time)\n", save_problem);
+	else
+	{
+		data_extracted = true;
+		fprintf(stderr, "the game's data extracted from %s into %s\n", options.rom, path);
+		if (version == 0 && japan_wanted(japan_path))
+			rom_drop_japan_too(options.rom, path, japan_path);    /* (a merged set, or espradej.zip beside it) */
+	}
+	return NULL;
+}
+
+/* ---- the pace: the board's frames 57.55 a second ---- */
+
+/* The time the next frame is due, after the one due at 'due' (now 'now', a frame 'period' long). A frame the PC
+   finished late (a hitch: another program busy, Windows' own work) is made up a tenth of a frame at a time: the
+   frames after it come a little sooner (the game at most 11% fast, for a moment) until the board's time is caught
+   up. Before 0.4.2 the next frames were run at once, one after another, until it was: two or three frames in one
+   refresh of the screen, a jump forward ("as fast forward", a player's report). Late by more
+   than 4 frames (the PC away: a window dragged, a breakpoint), the time is let go instead */
+static Uint64 pace_next(Uint64 now, Uint64 due, Uint64 period)
+{
+	const Uint64 late = now > due ? now - due : 0u, made_up = late < period / 10u ? late : period / 10u;
+
+	if (late > 4u * period)
+		return now + period;
+	return now + period - made_up;
+}
+
+/* ---- the sound: the board's samples (cave/sound.h), queued to SDL's audio device a frame at a time ---- */
+
+#define AUDIO_AHEAD_MS     50u     /* silence queued at the start: what the device plays from while frames come */
+#define AUDIO_MOST_MS      200u    /* past this much queued (the device's clock slower than the frame's), it starts
+                                      again from AUDIO_AHEAD_MS: a skip, rarely */
+
+static SDL_AudioDeviceID audio;
+
+static Uint32 audio_bytes(unsigned milliseconds)
+{
+	return (Uint32)(CAVE_SOUND_RATE * milliseconds / 1000u * sizeof(int16_t));
+}
+
+static void audio_open(void)
+{
+	SDL_AudioSpec want, have;
+
+	if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
+	{
+		fprintf(stderr, "no sound: %s\n", SDL_GetError());
+		return;
+	}
+	SDL_zero(want);
+	want.freq = (int)CAVE_SOUND_RATE;
+	want.format = AUDIO_S16SYS;
+	want.channels = 1;
+	want.samples = 512;
+	audio = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);    /* (SDL converts to what the device takes) */
+	if (!audio)
+	{
+		fprintf(stderr, "no sound: %s\n", SDL_GetError());
+		return;
+	}
+	SDL_PauseAudioDevice(audio, 0);
+}
+
+/* silence, so the device has something to play while the frames come */
+static void audio_restart(void)
+{
+	static const int16_t silence[CAVE_SOUND_RATE * AUDIO_AHEAD_MS / 1000u];
+
+	SDL_ClearQueuedAudio(audio);
+	SDL_QueueAudio(audio, silence, (Uint32)sizeof(silence));
+}
+
+/* the frame's samples to the device */
+static void audio_queue(void)
+{
+	int16_t samples[2048];
+	unsigned count;
+
+	if (!audio)
+	{
+		cave_sound_drop();
+		return;
+	}
+	if (SDL_GetQueuedAudioSize(audio) > audio_bytes(AUDIO_MOST_MS))
+		audio_restart();
+	/* (the groups' levels, for the board's next sound: the SOUND page's) */
+	cave_sound_set_level(CAVE_SOUND_MUSIC, (float)options.music_volume / 100.0f);
+	cave_sound_set_level(CAVE_SOUND_EFFECTS, (float)options.effects_volume / 100.0f);
+	cave_sound_set_level(CAVE_SOUND_VOICES, (float)options.voices_volume / 100.0f);
+	while ((count = cave_sound_take(samples, 2048u)) > 0)
+	{
+		const int speed = game_speed();
+		int16_t slowed[2048u * 2u + 4u];
+
+		if (speed < 100)
+		{
+			/* (a slower training game: the board's sound stretched to the longer frames, 100/speed as many samples,
+			   each between two of the board's: 'position' runs on from chunk to chunk, from the last one kept) */
+			static double position;
+			static int16_t last;
+			const double step = speed / 100.0;
+			unsigned made = 0;
+
+			for (; position < (double)count && made < sizeof(slowed) / sizeof(slowed[0]); position += step)
+			{
+				const unsigned below = (unsigned)position;
+				const double fraction = position - below;
+				const int16_t from = below == 0 ? last : samples[below - 1u], to = samples[below];
+
+				slowed[made++] = (int16_t)(from + (to - from) * fraction);
+			}
+			position -= (double)count;
+			last = samples[count - 1u];
+			ui_sound_mix(slowed, made);
+			if (options.volume < 100)
+				for (unsigned index = 0; index < made; index++)
+					slowed[index] = (int16_t)(slowed[index] * options.volume / 100);
+			SDL_QueueAudio(audio, slowed, (Uint32)(made * sizeof(int16_t)));
+			continue;
+		}
+		ui_sound_mix(samples, count);    /* (the port's own: the menus', the achievement pop-up's) */
+		if (options.volume < 100)
+			for (unsigned index = 0; index < count; index++)
+				samples[index] = (int16_t)(samples[index] * options.volume / 100);
+		SDL_QueueAudio(audio, samples, (Uint32)(count * sizeof(int16_t)));
+	}
+}
+
+/* the menu's frame, the game paused: its sounds (ui_sound.h) queued, with silence between them, at the board's pace */
+static void audio_menu_frame(void)
+{
+	static uint64_t made;    /* (the output's samples, kept exact from frame to frame) */
+	int16_t samples[2048] = { 0 };
+	unsigned count;
+
+	if (!audio)
+		return;
+	made += (uint64_t)CAVE_SOUND_RATE * CAVE_FRAME_USEC;
+	count = (unsigned)(made / 1000000u);
+	made %= 1000000u;
+	if (count > 2048u)
+		count = 2048u;
+	if (SDL_GetQueuedAudioSize(audio) > audio_bytes(AUDIO_MOST_MS))
+		audio_restart();
+	ui_sound_mix(samples, count);
+	{
+		/* (the SOUND page's example, at the level being set: the music's for VOLUME's too) */
+		const float levels[UI_PREVIEWS] = { (float)options.music_volume / 100.0f,
+			(float)options.effects_volume / 100.0f, (float)options.voices_volume / 100.0f };
+
+		ui_sound_mix_preview(samples, count, levels);
+	}
+	if (options.volume < 100)
+		for (unsigned index = 0; index < count; index++)
+			samples[index] = (int16_t)(samples[index] * options.volume / 100);
+	SDL_QueueAudio(audio, samples, (Uint32)(count * sizeof(int16_t)));
+}
+
+/* ---- the EEPROM's file: loaded before the first frame, saved soon after the game changes it, and at the end ---- */
+
+#define EEPROM_CHECK_FRAMES 60u    /* how often it is checked for changes: about a second */
+
+static char eeprom_path[1024];
+static uint16_t eeprom_saved[CAVE_EEPROM_WORDS];
+
+static void eeprom_keep(bool always);
+
+/* (DoDonPachi Recomp's "C BUTTON FULL-AUTO", set in the EEPROM from the menus: not for ESP Ra.De. yet, its
+   EEPROM laid out its own way. The test mode sets the game's settings meanwhile) */
+static void eeprom_c_button_full_auto(bool on)
+{
+	(void)on;
+}
+
+/* each version's own high score table beside the program (hiscore.h) */
+static const char *const hiscore_files[2] = { "esprade.hiscore", "esprade_jpn.hiscore" };
+
+static void hiscores_open(void)
+{
+	char path[1024];
+	const char *problem;
+
+	snprintf(path, sizeof(path), "%s%s", paths_folder(), hiscore_files[rom_set.version ? 1 : 0]);
+	if ((problem = hiscore_open(path)) != NULL)
+		fprintf(stderr, "%s: %s\n", path, problem);
+	/* (and the stages' best scores, the side panels': widgets.h) */
+	snprintf(path, sizeof(path), "%s%s", paths_folder(), rom_set.version ? "esprade_jpn.stages" : "esprade.stages");
+	if ((problem = widgets_open(path)) != NULL)
+		fprintf(stderr, "%s: %s\n", path, problem);
+	{
+		static bool loaded;
+
+		if (!loaded)
+		{
+			/* (the achievements and statistics: once, as the program starts) */
+			snprintf(path, sizeof(path), "%sesprade.achievements", paths_folder());
+			achievements_load(path);
+			snprintf(path, sizeof(path), "%sesprade.stats", paths_folder());
+			stats_load(path);
+			loaded = true;
+		}
+	}
+	widgets_reset();
+}
+
+/* each version's own EEPROM beside the program (the settings' or --eeprom's: the World one's) */
+static const char *const eeprom_files[2] = { "esprade.eeprom", "esprade_jpn.eeprom" };
+
+static void eeprom_open(const char *path)
+{
+	if (path && rom_set.version == 0)
+		snprintf(eeprom_path, sizeof(eeprom_path), "%s", path);
+	else
+		snprintf(eeprom_path, sizeof(eeprom_path), "%s%s", paths_folder(), eeprom_files[rom_set.version ? 1 : 0]);
+	switch (cave_eeprom_load(eeprom_path))
+	{
+	case 1:
+		break;    /* (the player's own settings) */
+	case 0:
+		eeprom_keep(true);    /* (the ROM set's, written for next time) */
+		break;
+	default:
+		fprintf(stderr, "%s is not an EEPROM of 128 bytes: the ROM set's is used (and saved over it)\n", eeprom_path);
+		break;
+	}
+	memcpy(eeprom_saved, cave_board.eeprom.words, sizeof(eeprom_saved));
+}
+
+static void eeprom_keep(bool always)
+{
+	const char *problem;
+
+	if (!always && !memcmp(eeprom_saved, cave_board.eeprom.words, sizeof(eeprom_saved)))
+		return;
+	if ((problem = cave_eeprom_save(eeprom_path)) != NULL)
+		fprintf(stderr, "%s: %s\n", eeprom_path, problem);
+	else
+		memcpy(eeprom_saved, cave_board.eeprom.words, sizeof(eeprom_saved));
+}
+
+/* ---- the picture ---- */
+
+static uint32_t frame[VIDEO_WIDTH * VIDEO_HEIGHT], picture[VIDEO_WIDTH * VIDEO_HEIGHT];
+static SDL_Renderer *renderer;
+static SDL_Texture *texture;
+
+/* the PC's time in each part of a frame, for the FPS meter's log (counter ticks, added up over its second) */
+enum { SPENT_RUN, SPENT_LOOK_AHEAD, SPENT_DRAW, SPENT_SHOW, SPENT_PRESENT, SPENT_FILTER, SPENT_UPLOAD, SPENT_PARTS };
+static Uint64 spent[SPENT_PARTS], spent_most[SPENT_PARTS];
+static Uint64 spent_frame[SPENT_PARTS];    /* (this frame's, all its calls added: its most is a whole frame's too) */
+
+static void spend(int part, Uint64 since)
+{
+	const Uint64 ticks = SDL_GetPerformanceCounter() - since;
+
+	spent[part] += ticks;
+	spent_frame[part] += ticks;
+}
+
+/* the picture from the board's memories, with the sprites latched last */
+static void draw_picture(void)
+{
+	const Uint64 began = SDL_GetPerformanceCounter();
+
+	/* (GRAPHICS > BY LAYER with a filter that can: the same picture, its layers and sprites kept apart too) */
+	if (options.filter_layers && scaler_by_layer(options.filter) && options.crt == CRT_OFF)
+		layer_filter_draw(frame, picture);
+	else
+	{
+		video_draw(frame);
+		video_rotated(frame, picture);
+		layer_filter_forget();
+	}
+	spend(SPENT_DRAW, began);
+}
+
+/* the window's picture shown (with vsync, the wait for the monitor is here) */
+static void present(void)
+{
+	const Uint64 began = SDL_GetPerformanceCounter();
+
+	SDL_RenderPresent(renderer);
+	spend(SPENT_PRESENT, began);
+}
+
+/* ---- the picture in the window ([video]: scaling, smoothing, the pixel-art filter, scanlines or the CRT look,
+   rotation) ---- */
+
+/* the side panels (widgets.h): on as the settings have them, and never with the picture turned (a monitor on its
+   side has no room beside it). Their width, in the game's pixels, is worked out from the screen's shape as each
+   picture is shown: WIDGET_W at least, wider to fill a wider screen. The game's picture is never changed by them:
+   it stays the arcade's 240 x 320, at the same scale, between them */
+static uint32_t panel_pixels[2][WIDGET_MAX_W * WIDGET_H];
+static SDL_Texture *panel_textures[2];
+static int panel_width = WIDGET_W;
+
+static bool panels_shown(void)
+{
+	return options.side_panels && options.rotate == ROTATE_NONE;
+}
+
+/* the picture's size on the screen, in the game's pixels: 240 x 320, or 320 x 240 turned for a monitor on its side
+   (with the panels and their gaps beside it, when they are shown) */
+static int shown_width(void)
+{
+	if (panels_shown())
+		return VIDEO_HEIGHT + 2 * (panel_width + WIDGET_GAP);
+	return options.rotate == ROTATE_NONE ? VIDEO_HEIGHT : VIDEO_WIDTH;
+}
+
+/* the panels' width for a screen of out_w x out_h: the scale is the picture's (the most the height allows, or the
+   width with the narrowest panels), then the panels take the width left over at that scale */
+static int panel_width_for(int out_w, int out_h)
+{
+	const float least = (float)(VIDEO_HEIGHT + 2 * (WIDGET_W + WIDGET_GAP));
+	float scale = (float)out_h / (float)VIDEO_WIDTH;
+	int width;
+
+	if (options.scaling == VIDEO_STRETCH)
+		return WIDGET_W;    /* (stretched to the whole window anyway) */
+	if ((float)out_w / least < scale)
+		scale = (float)out_w / least;
+	if (options.scaling == VIDEO_INTEGER && scale >= 1.0f)
+		scale = (float)(int)scale;
+	if (scale <= 0.0f)
+		return WIDGET_W;
+	width = ((int)((float)out_w / scale) - VIDEO_HEIGHT) / 2 - WIDGET_GAP;
+	return width < WIDGET_W ? WIDGET_W : width > WIDGET_MAX_W ? WIDGET_MAX_W : width;
+}
+
+/* ---- the gadget panels (gadgets.h): drawn at k of the screen's pixels a game's pixel, k the scale rounded (2 to
+   5), so they are sharp; shown smoothed to the picture's scale. Only the gadgets that changed are drawn again and
+   given to the graphics card (gadgets_dirty): most frames, the board's graph and the chain's timer ---- */
+
+static uint32_t *gadget_pixels[2];
+static SDL_Texture *gadget_textures[2];
+static int gadget_k;
+
+/* ready for k: false if there is no memory or no texture for them (the classic panels then) */
+static bool gadgets_ready(int k)
+{
+	if (k == gadget_k && gadget_pixels[0] && gadget_textures[0] && gadget_textures[1])
+		return true;
+	for (int side = 0; side < 2; side++)
+	{
+		free(gadget_pixels[side]);
+		gadget_pixels[side] = NULL;
+		if (gadget_textures[side])
+			SDL_DestroyTexture(gadget_textures[side]);
+		gadget_textures[side] = NULL;
+	}
+	gadget_k = 0;
+	for (int side = 0; side < 2; side++)
+		if (!(gadget_pixels[side] = malloc((size_t)WIDGET_MAX_W * (size_t)k * (size_t)WIDGET_H * (size_t)k * 4u))
+				|| !(gadget_textures[side] = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
+					SDL_TEXTUREACCESS_STREAMING, WIDGET_MAX_W * k, WIDGET_H * k)))
+			return false;
+	gadget_k = k;
+	gadgets_invalidate();    /* (new textures: drawn whole) */
+	return true;
+}
+
+static bool draw_gadgets(const SDL_FRect *left, const SDL_FRect *right, float scale)
+{
+	/* (k: the scale rounded, 3 at 1080p's 3.375; drawn finer than the screen above that is not seen) */
+	int k = (int)(scale + 0.5f);
+	const char *title, *text;
+	gadgets_dirty dirty;
+
+	k = k < 2 ? 2 : k > 5 ? 5 : k;
+	if (!gadgets_ready(k))
+		return false;
+	gadgets_draw(gadget_pixels[0], gadget_pixels[1], panel_width, k, &dirty);
+	if (menu_help(&title, &text))
+	{
+		const gadgets_rect whole = { 0, 0, panel_width * k, WIDGET_H * k };
+
+		gadgets_draw_help(gadget_pixels[1], panel_width, k, title, text);
+		dirty.rect[1][0] = whole;
+		dirty.count[1] = 1;
+	}
+	for (int side = 0; side < 2; side++)
+	{
+		const SDL_Rect source = { 0, 0, panel_width * k, WIDGET_H * k };
+		const int pitch = panel_width * k;
+		const Uint64 began = SDL_GetPerformanceCounter();
+
+		for (int at = 0; at < dirty.count[side]; at++)
+		{
+			const gadgets_rect *const r = &dirty.rect[side][at];
+			const SDL_Rect place = { r->x, r->y, r->w, r->h };
+
+			SDL_UpdateTexture(gadget_textures[side], &place,
+				gadget_pixels[side] + (size_t)r->y * (size_t)pitch + (size_t)r->x, pitch * (int)sizeof(uint32_t));
+		}
+		spend(SPENT_UPLOAD, began);
+		SDL_SetTextureScaleMode(gadget_textures[side], SDL_ScaleModeLinear);
+		SDL_RenderCopyF(renderer, gadget_textures[side], &source, side ? right : left);
+	}
+	return true;
+}
+
+/* the panels drawn at (x, y), the picture's top left with them, at the picture's scale; the picture's own place and
+   width returned */
+static void draw_panels(float *x, float y, float *w, float scale_x, float scale_y)
+{
+	const SDL_Rect source = { 0, 0, panel_width, WIDGET_H };
+	const SDL_FRect left = { *x, y, (float)panel_width * scale_x, WIDGET_H * scale_y };
+	const SDL_FRect right = { *x + *w - (float)panel_width * scale_x, y, (float)panel_width * scale_x, WIDGET_H * scale_y };
+
+	if (options.side_panels == PANELS_GADGETS && draw_gadgets(&left, &right, scale_y))
+	{
+		*x += (float)(panel_width + WIDGET_GAP) * scale_x;
+		*w = VIDEO_HEIGHT * scale_x;
+		return;
+	}
+	widgets_draw(panel_pixels[0], panel_pixels[1], panel_width);
+	{
+		/* (a menu page up: its chosen entry explained on the right panel, as DonPachi Recomp's) */
+		const char *title, *text;
+
+		if (menu_help(&title, &text))
+			widgets_draw_help(panel_pixels[1], panel_width, title, text);
+	}
+	for (int side = 0; side < 2; side++)
+	{
+		const Uint64 began = SDL_GetPerformanceCounter();
+
+		SDL_UpdateTexture(panel_textures[side], &source, panel_pixels[side], panel_width * (int)sizeof(uint32_t));
+		spend(SPENT_UPLOAD, began);
+		SDL_SetTextureScaleMode(panel_textures[side], options.smooth ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+		SDL_RenderCopyF(renderer, panel_textures[side], &source, side ? &right : &left);
+	}
+	*x += (float)(panel_width + WIDGET_GAP) * scale_x;
+	*w = VIDEO_HEIGHT * scale_x;
+}
+
+static int shown_height(void)
+{
+	return options.rotate == ROTATE_NONE ? VIDEO_WIDTH : VIDEO_HEIGHT;
+}
+
+/* a point of the unturned picture's rectangle, turned about the centre (cx, cy) as the picture is */
+static void turn(float x, float y, float cx, float cy, float *out_x, float *out_y)
+{
+	if (options.rotate == ROTATE_RIGHT)
+	{
+		*out_x = cx - (y - cy);
+		*out_y = cy + (x - cx);
+	}
+	else if (options.rotate == ROTATE_LEFT)
+	{
+		*out_x = cx + (y - cy);
+		*out_y = cy - (x - cx);
+	}
+	else
+	{
+		*out_x = x;
+		*out_y = y;
+	}
+}
+
+/* the picture made larger by the settings' pixel-art scaler (scaler.h), in a texture of its own; NULL when it is
+   off (or there is no memory for it: the plain picture then). 'shown_w': the picture's width on the screen: where
+   that is less than the copy's, the copy is shrunk smoothly whatever SMOOTHING says (sharp, it would lose lines) */
+static SDL_Texture *filtered_picture(const uint32_t *pixels, float shown_w)
+{
+	static SDL_Texture *filtered;
+	static uint32_t *filtered_pixels;
+	static int filtered_factor;
+	const int factor = scaler_factor(options.filter);
+
+	if (factor <= 1)
+		return NULL;
+	if (factor != filtered_factor)
+	{
+		if (filtered)
+			SDL_DestroyTexture(filtered);
+		free(filtered_pixels);
+		filtered_factor = 0;
+		filtered_pixels = malloc((size_t)VIDEO_WIDTH * VIDEO_HEIGHT * (size_t)(factor * factor) * sizeof(uint32_t));
+		filtered = filtered_pixels ? SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
+			VIDEO_HEIGHT * factor, VIDEO_WIDTH * factor) : NULL;
+		if (!filtered)
+		{
+			fprintf(stderr, "filter %s: %s\n", scaler_key(options.filter), filtered_pixels ? SDL_GetError() : "no memory");
+			free(filtered_pixels);
+			filtered_pixels = NULL;
+			options.filter = SCALER_OFF;    /* (for this run: the plain picture) */
+			return NULL;
+		}
+		filtered_factor = factor;
+	}
+	/* (by layer when it is on and can be: else over the whole picture) */
+	{
+		Uint64 began = SDL_GetPerformanceCounter();
+
+		if (!options.filter_layers || !layer_filter_scale(options.filter, pixels, picture, filtered_pixels))
+			scaler_run(options.filter, pixels, VIDEO_HEIGHT, VIDEO_WIDTH, filtered_pixels);
+		spend(SPENT_FILTER, began);
+		began = SDL_GetPerformanceCounter();
+		SDL_UpdateTexture(filtered, NULL, filtered_pixels, VIDEO_HEIGHT * factor * (int)sizeof(uint32_t));
+		spend(SPENT_UPLOAD, began);
+	}
+	SDL_SetTextureScaleMode(filtered, options.smooth || shown_w < (float)(VIDEO_HEIGHT * factor) - 0.5f
+		? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+	return filtered;
+}
+
+static void show_picture(const uint32_t *pixels)
+{
+	static const Uint8 darkness[4] = { 0, 70, 120, 170 };    /* (the scanlines' dark half: off, light, medium, heavy) */
+	int out_w, out_h;
+	float scale_x, scale_y, w, h, x, y, cx, cy;
+	SDL_FRect unturned;
+
+	{
+		const Uint64 began = SDL_GetPerformanceCounter();
+
+		SDL_UpdateTexture(texture, NULL, pixels, VIDEO_HEIGHT * (int)sizeof(uint32_t));
+		spend(SPENT_UPLOAD, began);
+	}
+	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+	SDL_RenderClear(renderer);
+	SDL_GetRendererOutputSize(renderer, &out_w, &out_h);
+	if (panels_shown())
+		panel_width = panel_width_for(out_w, out_h);
+	scale_x = (float)out_w / (float)shown_width();
+	scale_y = (float)out_h / (float)shown_height();
+	if (options.scaling != VIDEO_STRETCH)
+	{
+		scale_x = scale_y = scale_x < scale_y ? scale_x : scale_y;
+		if (options.scaling == VIDEO_INTEGER && scale_x >= 1.0f)
+			scale_x = scale_y = (float)(int)scale_x;
+	}
+	w = (float)shown_width() * scale_x;
+	h = (float)shown_height() * scale_y;
+	x = ((float)out_w - w) / 2.0f;
+	y = ((float)out_h - h) / 2.0f;
+	if (options.scaling == VIDEO_INTEGER)
+	{
+		x = (float)(int)x;    /* (whole pixels: every game pixel the same size) */
+		y = (float)(int)y;
+	}
+	if (panels_shown() && panel_textures[0] && panel_textures[1])
+		draw_panels(&x, y, &w, scale_x, scale_y);
+	else if (panels_shown())
+	{
+		x += (float)(panel_width + WIDGET_GAP) * scale_x;    /* (no textures for them: their place left black) */
+		w = VIDEO_HEIGHT * scale_x;
+	}
+	cx = x + w / 2.0f;
+	cy = y + h / 2.0f;
+	/* the texture's rectangle before it is turned: 240 x 320 in its own shape */
+	unturned.w = options.rotate == ROTATE_NONE ? w : h;
+	unturned.h = options.rotate == ROTATE_NONE ? h : w;
+	unturned.x = cx - unturned.w / 2.0f;
+	unturned.y = cy - unturned.h / 2.0f;
+	/* the arcade monitor's look (crt.c), when it is on and the renderer can: its own lines, not the scanlines */
+	if (options.crt != CRT_OFF && crt_draw(renderer, texture, pixels, unturned,
+			options.rotate == ROTATE_RIGHT ? 90 : options.rotate == ROTATE_LEFT ? 270 : 0, options.crt))
+	{
+		present();
+		return;
+	}
+	{
+		/* the picture, or its pixel-art scaler's larger copy (the same size on the screen) */
+		SDL_Texture *const filtered = filtered_picture(pixels, unturned.w);
+
+		SDL_RenderCopyExF(renderer, filtered ? filtered : texture, NULL, &unturned,
+			options.rotate == ROTATE_RIGHT ? 90.0 : options.rotate == ROTATE_LEFT ? 270.0 : 0.0, NULL, SDL_FLIP_NONE);
+	}
+
+	/* the scanlines: the arcade monitor's lines are the board's rows, the picture's columns (the monitor stands on
+	   its side in the cabinet): the dark half of each, turned with the picture; none when a line is under 2 pixels */
+	if (options.scanlines > 0 && unturned.w / VIDEO_HEIGHT >= 2.0f)
+	{
+		static SDL_FRect lines[VIDEO_HEIGHT];
+		const float band = unturned.w / VIDEO_HEIGHT;
+
+		for (int line = 0; line < VIDEO_HEIGHT; line++)
+		{
+			const float x0 = unturned.x + band * (float)line + band * 0.5f, x1 = unturned.x + band * (float)(line + 1);
+			float ax, ay, bx, by;
+
+			turn(x0, unturned.y, cx, cy, &ax, &ay);
+			turn(x1, unturned.y + unturned.h, cx, cy, &bx, &by);
+			lines[line].x = ax < bx ? ax : bx;
+			lines[line].y = ay < by ? ay : by;
+			lines[line].w = ax < bx ? bx - ax : ax - bx;
+			lines[line].h = ay < by ? by - ay : ay - by;
+		}
+		SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+		SDL_SetRenderDrawColor(renderer, 0, 0, 0, darkness[options.scanlines & 3]);
+		SDL_RenderFillRectsF(renderer, lines, VIDEO_HEIGHT);
+	}
+	present();
+}
+
+/* ---- the window ---- */
+
+/* full screen as the settings have it: borderless (a window over the desktop) or exclusive */
+static Uint32 fullscreen_flag(void)
+{
+	return options.exclusive ? SDL_WINDOW_FULLSCREEN : SDL_WINDOW_FULLSCREEN_DESKTOP;
+}
+
+static void set_fullscreen(void)
+{
+	const Uint32 now = SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN_DESKTOP;
+
+	if (now == fullscreen_flag())
+		return;
+	if (now)
+		SDL_SetWindowFullscreen(window, 0);    /* (from one kind to the other: out of it first) */
+	if (options.exclusive)
+	{
+		/* the desktop's own mode: no change of resolution or refresh rate */
+		SDL_DisplayMode desktop;
+		const int display = SDL_GetWindowDisplayIndex(window);
+
+		if (display >= 0 && SDL_GetDesktopDisplayMode(display, &desktop) == 0)
+			SDL_SetWindowDisplayMode(window, &desktop);
+	}
+	SDL_SetWindowFullscreen(window, fullscreen_flag());
+}
+
+/* the title: the game, its version, and the fast forward while it is held */
+static void window_title(void)
+{
+	char title[96];
+
+	snprintf(title, sizeof(title), "ESP Ra.De.%s%s", rom_set.version ? " (Japan)" : "",
+		fast_forwarding ? "  [fast forward]" : "");
+	SDL_SetWindowTitle(window, title);
+}
+
+/* At the screen's own VBLANK, 90 us after the vblank interrupt came (cave/program.h's program_at_screen_vblank): the
+   picture drawn there, as MAME draws it (the sprites latched as the interrupt came, the layers' scroll and the
+   palette as far as the interrupt, still running, has set them). Checked against MAME's own esprade: the same to
+   the pixel at every picture before the games part. The board draws line by line as the screen scans (TODO.md: the
+   picture line by line) */
+/* Drawn only when it will be shown: the look-ahead's picture, or with arcade_timing the last frame's of the window's
+   frame (not the frames fast forward or the warning's skip run unseen, nor the real frame's the look-ahead's
+   replaces: the drawing is the most of a frame's work) */
+static bool picture_wanted = true;
+
+static void at_screen_vblank(void)
+{
+	if (picture_wanted)
+		draw_picture();
+}
+
+/* ---- the look-ahead picture: no frame of lag the board does not have ---- */
+
+
+/* The board shows a frame as its VBLANK comes: the sprites latched then, the layers' scroll and the palette as the
+   vblank interrupt sets them just after, drawn at the screen's VBLANK 90 us after the interrupt. program_run_frame
+   returns at the interrupt, so a picture drawn at the screen's VBLANK (at_screen_vblank) comes a frame later, after
+   the next frame's work. Here the program runs on through that next frame with the state saved first, its interrupt drawing the
+   picture the board shows now, and the state is put back: the game goes on exactly as it would without it (the next
+   frame is run again, for real, with the inputs then; checked: the same game at every frame over 30,000 VBLANKs, and
+   the same picture as the frame after draws at each). Its sound is not kept (cave_sound_quiet). Costs the game's
+   work twice a frame: a millisecond or less. Without a state (no memory), the picture of arcade timing */
+static void look_ahead(void)
+{
+	program_state *state;
+
+	if (options.arcade_timing)
+		return;    /* (the picture drawn at the last frame's screen VBLANK) */
+	if (reset_asked || !(state = program_state_save()))
+	{
+		draw_picture();    /* (no look-ahead: the board as it is at the VBLANK) */
+		return;
+	}
+	cave_sound_quiet = true;
+	picture_wanted = true;
+	program_run_frame();    /* (the screen's VBLANK in it draws the picture: at_screen_vblank) */
+	picture_wanted = false;
+	cave_sound_quiet = false;
+	program_state_load(state);
+	program_state_free(state);    /* (freed once it is put back, at the next frame) */
+}
+
+/* ---- the FPS meter (F9, or the graphics options' FPS METER: [video] show_fps) ---- */
+
+/* Counted over about a second, then shown: the game's own frames (the board's less its frames of slowdown), the
+   board's frames run (57.55 a second at the board's pace; fewer: the PC can't keep up), the pictures shown, the
+   frames the PC came to its frame's time late (its work and the picture's took longer than a frame), and the
+   milliseconds a frame's work and picture take the PC, on average and at most */
+static struct
+{
+	Uint64 since;                   /* the counter when this second began */
+	unsigned game_frames, board_frames, windows, late;
+	Uint64 work, work_most;         /* (counter ticks) */
+	char lines[3][32];
+	widgets_meter shown;            /* the last second's, for the side panel (widgets.h) */
+} meter;
+
+static void meter_board_frame(void)
+{
+	meter.board_frames++;
+	if (!program_frame_lagged())
+		meter.game_frames++;
+}
+
+static void meter_log_second(double seconds);
+
+/* At the frame's end, before its wait: 'began' when its work began, 'next' when the next frame is due */
+static void meter_frame_end(Uint64 began, Uint64 next)
+{
+	const Uint64 frequency = SDL_GetPerformanceFrequency(), now = SDL_GetPerformanceCounter();
+	const Uint64 work = now - began;
+
+	for (int part = 0; part < SPENT_PARTS; part++)
+	{
+		/* (a part's most: the frame's whole time in it, as its average is a frame's: the uploads are several) */
+		if (spent_frame[part] > spent_most[part])
+			spent_most[part] = spent_frame[part];
+		spent_frame[part] = 0;
+	}
+	meter.windows++;
+	meter.work += work;
+	if (work > meter.work_most)
+		meter.work_most = work;
+	if (now > next)
+		meter.late++;
+	if (!meter.since)
+		meter.since = now;
+	else if (now - meter.since >= frequency)
+	{
+		const double seconds = (double)(now - meter.since) / (double)frequency;
+		const double ms = 1000.0 / (double)frequency;
+
+		snprintf(meter.lines[0], sizeof(meter.lines[0]), "GAME %.1f FPS", meter.game_frames / seconds);
+		snprintf(meter.lines[1], sizeof(meter.lines[1]), "BOARD %.1f  WINDOW %.1f", meter.board_frames / seconds,
+			meter.windows / seconds);
+		snprintf(meter.lines[2], sizeof(meter.lines[2]), "LATE %u  WORK %.1f/%.1fMS", meter.late,
+			meter.windows ? (double)meter.work * ms / meter.windows : 0.0, (double)meter.work_most * ms);
+		meter.shown.game = meter.game_frames / seconds;
+		meter.shown.board = meter.board_frames / seconds;
+		meter.shown.windows = meter.windows / seconds;
+		meter.shown.late = meter.late;
+		meter.shown.work = meter.windows ? (double)meter.work * ms / meter.windows : 0.0;
+		meter.shown.work_most = (double)meter.work_most * ms;
+#ifdef METER_LOG
+		fprintf(stderr, "%s | %s | %s\n", meter.lines[0], meter.lines[1], meter.lines[2]);
+#endif
+		if (options.show_fps)
+			meter_log_second(seconds);
+		memset(spent, 0, sizeof(spent));
+		memset(spent_most, 0, sizeof(spent_most));
+		meter.since = now;
+		meter.game_frames = meter.board_frames = meter.windows = meter.late = 0;
+		meter.work = meter.work_most = 0;
+	}
+}
+
+/* The log: while the meter is on, its second written to esprade_fps.log beside the program (started again each
+   run), with the settings and the renderer at its top, and the PC's time in each part of a frame: RUN the game's
+   frames (with their sound), LOOK the look-ahead's frame (with its picture), DRAW the pictures drawn, SHOW the
+   picture put in the window (the filter, the CRT look, PRESENT: with vsync the wait for the monitor) */
+static FILE *meter_log;
+
+static void meter_log_open(void)
+{
+	char path[1024];
+	SDL_RendererInfo info;
+	SDL_DisplayMode mode;
+	int w = 0, h = 0, out_w = 0, out_h = 0;
+	const time_t now = time(NULL);
+	char when[64];
+
+	snprintf(path, sizeof(path), "%sesprade_fps.log", paths_folder());
+	if (!(meter_log = fopen(path, "w")))
+		return;
+	strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", localtime(&now));
+	fprintf(meter_log, "ESP Ra.De. FPS log, %s\n", when);
+	if (renderer && SDL_GetRendererInfo(renderer, &info) == 0)
+		fprintf(meter_log, "renderer %s%s%s\n", info.name, info.flags & SDL_RENDERER_ACCELERATED ? " accelerated" : "",
+			info.flags & SDL_RENDERER_PRESENTVSYNC ? " vsync" : "");
+	fprintf(meter_log, "renderer setting %s\n", settings_renderer_names[options.renderer]);
+	if (window)
+	{
+		SDL_GetWindowSize(window, &w, &h);
+		if (SDL_GetWindowDisplayMode(window, &mode) == 0)
+			fprintf(meter_log, "display %dx%d at %d Hz\n", mode.w, mode.h, mode.refresh_rate);
+	}
+	if (renderer)
+		SDL_GetRendererOutputSize(renderer, &out_w, &out_h);
+	fprintf(meter_log, "window %dx%d (drawn %dx%d)%s\n", w, h, out_w, out_h, options.fullscreen ? " full screen" : "");
+	fprintf(meter_log, "settings: vsync %s, crt %s, filter %s, scaling %s, smooth %s, scanlines %s, rotate %s, "
+		"input timing %s, slowdown %s, sound %s\n", options.vsync ? "on" : "off", settings_crt_names[options.crt],
+		scaler_key(options.filter), settings_scaling_names[options.scaling], options.smooth ? "on" : "off",
+		settings_scanline_names[options.scanlines & 3], settings_rotate_names[options.rotate],
+		options.arcade_timing ? "arcade" : "fast", options.slowdown ? "on" : "off", audio ? "on" : "off");
+	fputs("each second: GAME the game's frames, BOARD the board's (57.55), WINDOW the pictures shown, LATE the frames"
+		" the PC ran late, WORK a frame's ms (average / most); then each part's ms a frame (average / most); SHOW"
+		" holds PRESENT, FILTER (the pixel-art scaler) and UPLOAD (the pictures given to the graphics card)\n",
+		meter_log);
+	fflush(meter_log);
+}
+
+static void meter_log_second(double seconds)
+{
+	const double ms = 1000.0 / (double)SDL_GetPerformanceFrequency();
+	static const char *const names[SPENT_PARTS] = { "run", "look", "draw", "show", "present", "filter", "upload" };
+	const unsigned windows = meter.windows ? meter.windows : 1u;
+	char when[16];
+	const time_t now = time(NULL);
+
+	if (!meter_log)
+		meter_log_open();
+	if (!meter_log)
+		return;
+	strftime(when, sizeof(when), "%H:%M:%S", localtime(&now));
+	fprintf(meter_log, "%s  game %5.1f  board %5.1f  window %5.1f  late %2u  work %5.2f/%5.2f |", when,
+		meter.game_frames / seconds, meter.board_frames / seconds, meter.windows / seconds, meter.late,
+		(double)meter.work * ms / windows, (double)meter.work_most * ms);
+	for (int part = 0; part < SPENT_PARTS; part++)
+		fprintf(meter_log, "  %s %5.2f/%5.2f", names[part], (double)spent[part] * ms / windows,
+			(double)spent_most[part] * ms);
+	fputc('\n', meter_log);
+	fflush(meter_log);
+}
+
+/* The picture with the hitboxes and the aura over it, when they are on (hitbox.h): those of the frame whose sprites
+   the picture has, two frames back (three with arcade timing: the picture drawn as the next frame's interrupt
+   returns) */
+static const uint32_t *with_overlays(const uint32_t *pixels)
+{
+	static uint32_t marked[VIDEO_WIDTH * VIDEO_HEIGHT];
+
+	if (!options.hitbox && !options.aura && !options.bullets)
+		return pixels;
+	memcpy(marked, pixels, sizeof(marked));
+	hitbox_draw(marked, options.arcade_timing ? 3 : 2, options.hitbox, options.aura, options.bullets);
+	return marked;
+}
+
+/* The picture with the training's speed at its foot, while it is slower than the arcade's */
+static const uint32_t *with_speed(const uint32_t *pixels)
+{
+	static uint32_t out[VIDEO_WIDTH * VIDEO_HEIGHT];
+
+	if (game_speed() >= 100)
+		return pixels;
+	memcpy(out, pixels, sizeof(out));
+	menu_put_speed(out, game_speed());
+	return out;
+}
+
+/* The picture with the meter over its corner, when it is on and there are no side panels to show it on (owner: never
+   over the game when it can be beside it): with them, on the right panel (widgets_set_meter) */
+static const uint32_t *with_meter(const uint32_t *pixels)
+{
+	static uint32_t out[VIDEO_WIDTH * VIDEO_HEIGHT];
+	const char *const lines[3] = { meter.lines[0], meter.lines[1], meter.lines[2] };
+
+	meter.shown.on = options.show_fps && meter.lines[0][0] && panels_shown();
+	widgets_set_meter(&meter.shown);
+	if (!options.show_fps || !meter.lines[0][0] || panels_shown())
+		return pixels;
+	memcpy(out, pixels, sizeof(out));
+	menu_put_meter(out, lines, 3);
+	return out;
+}
+
+/* ---- the save states (cave/program.h): STATE_SLOTS of them, in memory, until the program closes ---- */
+
+static program_state *slot_states[STATE_SLOTS];
+static int state_slot;             /* the slot save and load use */
+
+static void state_action(bool save)
+{
+	char text[32];
+
+	if (save)
+	{
+		program_state *const state = program_state_save();
+
+		if (!state)
+		{
+			menu_notice("NO MEMORY FOR A SAVE STATE");
+			return;
+		}
+		program_state_free(slot_states[state_slot]);
+		slot_states[state_slot] = state;
+		snprintf(text, sizeof(text), "STATE SAVED (SLOT %d)", state_slot + 1);
+		menu_notice(text);
+		return;
+	}
+	if (!slot_states[state_slot])
+	{
+		snprintf(text, sizeof(text), "SLOT %d IS EMPTY", state_slot + 1);
+		menu_notice(text);
+		return;
+	}
+	program_state_load(slot_states[state_slot]);
+	free_play_reset();
+	hiscore_state_loaded();    /* (the file's table back: no high score from this game) */
+	crash_log_not_replayable("a save state was put back");
+	state_loaded = true;
+	video_latch_sprites();
+	draw_picture();
+	if (audio)
+		audio_restart();
+	cave_sound_drop();
+	snprintf(text, sizeof(text), "STATE LOADED (SLOT %d)", state_slot + 1);
+	menu_notice(text);
+}
+
+/* F6 / F7: the slot before or after, told on the screen */
+static void state_slot_hotkey(int step)
+{
+	char text[32];
+
+	state_slot = ((state_slot + step) % STATE_SLOTS + STATE_SLOTS) % STATE_SLOTS;
+	snprintf(text, sizeof(text), "STATE SLOT %d%s", state_slot + 1, slot_states[state_slot] ? "" : " (EMPTY)");
+	menu_notice(text);
+}
+
+/* ---- what the options menu does (menu.h's menu_host) ---- */
+
+static void menu_reset(void)
+{
+	program_reset();
+	reset_asked = true;
+	service_held = 0;
+	free_play_reset();
+	hiscore_reset();
+	widgets_reset();
+	training_on = false;
+	state_loaded = false;
+	crash_log_reset(options.slowdown, rom_set.version, options.save_high_scores ? hiscore_table() : NULL);
+	replay_reset();
+	game_watch_reset();
+	menu_notice("RESET");
+}
+
+/* The options' MAIN MENU: the board reset and kept at its start (it is not run while the main menu is up), the side
+   panels' game forgotten; START GAME runs it from there, as the board switched on */
+static bool ask_replay, replay_over;    /* (a game over: the question; a replay at its end: stopped) */
+static bool replay_has_table;           /* the replay playing: its high score table put back after the boot */
+static uint16_t own_eeprom[CAVE_EEPROM_WORDS];    /* the player's own, while a replay plays with its own */
+
+/* a replay playing stopped: the player's EEPROM, slowdown and high score file back (the caller resets the board) */
+static void replay_restore(void)
+{
+	if (!replay_playing())
+		return;
+	replay_stop();
+	memcpy(cave_board.eeprom.words, own_eeprom, sizeof(own_eeprom));
+	program_set_slowdown(options.slowdown);
+	program_set_vblank_lead(true);
+	hiscores_open();    /* (the file's table, and its saving, back) */
+}
+
+static void menu_main_menu(void)
+{
+	replay_restore();
+	program_reset();
+	reset_asked = true;
+	service_held = 0;
+	free_play_reset();
+	hiscore_reset();
+	widgets_reset();
+	training_on = false;
+	state_loaded = false;
+	crash_log_reset(options.slowdown, rom_set.version, options.save_high_scores ? hiscore_table() : NULL);
+	replay_reset();
+	game_watch_reset();
+	memset(picture, 0, sizeof(picture));
+}
+
+/* ---- training (training.h): the game run to a place of the player's choosing, a save state there ---- */
+
+static program_state *training_state;    /* the place: RETRY TRAINING, and a miss with retry_on_miss, go back to it */
+static int training_lives_seen;           /* player 1's lives as last seen (a miss: fewer) */
+static int training_retry_frames;         /* a miss seen: frames until the game goes back to the place */
+
+/* the game as it is, shown and heard from here (a state put back, or the place reached) */
+static void training_shown(void)
+{
+	free_play_reset();
+	video_latch_sprites();
+	draw_picture();
+	if (audio)
+		audio_restart();
+	cave_sound_drop();
+	training_lives_seen = training_lives();
+	training_retry_frames = 0;
+}
+
+/* the places reached this session, kept (TRAINING_KEPT, the oldest given up first): the same place again (the same
+   choices, and the same EEPROM: the difficulty and the game's settings) is put back at once, not run to again */
+#define TRAINING_KEPT 8
+
+static struct
+{
+	training_setup setup;
+	uint16_t eeprom[CAVE_EEPROM_WORDS];
+	program_state *state;
+	uint64_t used;
+} training_kept[TRAINING_KEPT];
+static uint64_t training_uses;
+
+static bool same_setup(const training_setup *a, const training_setup *b)
+{
+	return a->stage == b->stage && a->point == b->point && a->ship == b->ship && a->laser == b->laser
+		&& a->power == b->power && a->max_bombs == b->max_bombs;
+}
+
+static bool menu_training(void)
+{
+	const training_setup setup = { options.training_stage, options.training_point, options.training_ship,
+		options.training_laser, options.training_power, options.training_max_bombs };
+	const char *problem = NULL;
+	int kept = -1, oldest = 0;
+
+	menu_main_menu();    /* (the board reset: training_prepare runs it from there) */
+	for (int index = 0; index < TRAINING_KEPT; index++)
+	{
+		if (training_kept[index].state && same_setup(&training_kept[index].setup, &setup)
+				&& !memcmp(training_kept[index].eeprom, cave_board.eeprom.words, sizeof(cave_board.eeprom.words)))
+			kept = index;
+		if (training_kept[index].used < training_kept[oldest].used)
+			oldest = index;
+	}
+	if (kept >= 0)
+	{
+		program_state_load(training_kept[kept].state);
+		hiscore_state_loaded();
+	}
+	else
+	{
+		uint16_t eeprom[CAVE_EEPROM_WORDS];
+
+		memcpy(eeprom, cave_board.eeprom.words, sizeof(eeprom));
+		/* (run there as fast as it goes: unheard, and without the arcade's slowdown, which only waits) */
+		cave_sound_quiet = true;
+		program_set_slowdown(false);
+		problem = training_prepare(&setup);
+		cave_sound_quiet = false;
+		program_set_slowdown(options.slowdown);
+		if (problem)
+		{
+			fprintf(stderr, "training, %s: %s\n", training_name(&setup), problem);
+			menu_main_menu();
+			return false;
+		}
+		program_state_free(training_kept[oldest].state);
+		training_kept[oldest].setup = setup;
+		memcpy(training_kept[oldest].eeprom, eeprom, sizeof(eeprom));
+		training_kept[oldest].state = program_state_save();
+		kept = oldest;
+	}
+	training_kept[kept].used = ++training_uses;
+	program_state_free(training_state);
+	training_state = program_state_save();
+	training_on = true;
+	state_loaded = true;    /* (no high score or stage best from a training game) */
+	widgets_game_begun();
+	crash_log_not_replayable("a training game (the game run to its place unrecorded)");
+	reset_asked = false;    /* (the reset came with the way there) */
+	training_shown();
+	menu_notice(training_name(&setup));
+	return true;
+}
+
+static bool menu_in_training(void)
+{
+	return training_on;
+}
+
+static void menu_retry_training(void)
+{
+	if (!training_state)
+		return;
+	program_state_load(training_state);
+	hiscore_state_loaded();
+	training_shown();
+	menu_notice("RETRY");
+}
+
+/* ---- the game's version (the main menu's VERSION): the World one or the Japanese one ---- */
+
+static int menu_version(void)
+{
+	return (int)rom_set.version;
+}
+
+/* The game to the other version, from its reset: its data (extracted the first time: game_data_open), its
+   program, EEPROM, high scores and stages' bests; the save states and the training places kept gone (another
+   program's). False if it could not be (the version as it was, told on the screen). As DonPachi Recomp's */
+static bool switch_version(int version)
+{
+	const int was = (int)rom_set.version;
+	const char *problem;
+
+	if (version == was)
+		return true;
+	if (!program_has_version(version))
+	{
+		menu_notice("NO JAPANESE PROGRAM IN THIS BUILD");
+		return false;
+	}
+	if (replay_playing())
+		replay_stop();
+	replay_keep(false);
+	eeprom_keep(false);
+	data_extracted = false;
+	problem = game_data_open(version, false);
+	pads_scan(pads);    /* (a device plugged in while the ROM drop window was up: pads.h) */
+	if (problem != NULL || (problem = program_switch()) != NULL)
+	{
+		if (problem[0])
+			fprintf(stderr, "the %s version: %s\n", rom_set_version_name(version), problem);
+		if ((int)rom_set.version != was || !rom_set.program)
+			game_data_open(was, false);
+		program_switch();
+		menu_notice(version ? "NO JAPANESE ROM SET" : "NO WORLD ROM SET");
+		return false;
+	}
+	eeprom_open(options.eeprom[0] ? options.eeprom : NULL);
+	hiscores_open();
+	for (int slot = 0; slot < STATE_SLOTS; slot++)
+	{
+		program_state_free(slot_states[slot]);
+		slot_states[slot] = NULL;
+	}
+	program_state_free(training_state);
+	training_state = NULL;
+	for (int index = 0; index < TRAINING_KEPT; index++)
+	{
+		program_state_free(training_kept[index].state);
+		training_kept[index].state = NULL;
+	}
+	menu_main_menu();
+	options.version = file_options.version = version;
+	settings_save(&file_options, settings_path);
+	menu_notice(data_extracted ? "ROM DATA EXTRACTED" : version ? "JAPANESE VERSION" : "WORLD VERSION");
+	return true;
+}
+
+/* ---- replays (replay.h): each arcade game recorded; saved at its end if the player says yes; played back ---- */
+
+
+static void menu_keep_replay(bool keep)
+{
+	const char *const name = replay_keep(keep);
+
+	if (keep)
+		menu_notice(name ? "REPLAY SAVED" : "THE REPLAY COULD NOT BE SAVED");
+}
+
+/* A replay played: the board reset to its start (its EEPROM, slowdown and high score table; the player's own kept to
+   put back), the frames before its game run at once, unseen; then it plays, a frame at a time */
+static bool menu_play_replay(const char *file)
+{
+	replay_start start;
+	const char *problem;
+	uint16_t in0, in1;
+
+	memcpy(own_eeprom, cave_board.eeprom.words, sizeof(own_eeprom));
+	if ((problem = replay_play(file, &start)) != NULL)
+	{
+		fprintf(stderr, "replay %s: %s\n", file, problem);
+		menu_notice("THE REPLAY COULD NOT BE PLAYED");
+		return false;
+	}
+	program_reset();
+	reset_asked = true;
+	service_held = 0;
+	free_play_reset();
+	widgets_reset();
+	training_on = false;
+	state_loaded = false;
+	memcpy(cave_board.eeprom.words, start.eeprom, sizeof(start.eeprom));
+	program_set_slowdown(start.slowdown);
+	program_set_vblank_lead(start.vblank_lead);    /* (taken at the reset asked above, before its first frame) */
+	replay_has_table = start.has_table;
+	hiscore_use_table(start.has_table ? start.table : NULL);
+	hiscore_reset();
+	crash_log_reset(start.slowdown, rom_set.version, start.has_table ? start.table : NULL);
+	replay_reset();
+	game_watch_reset();
+	while (replay_position() < start.game_begins && replay_next(&cave_board.in0, &cave_board.in1))
+	{
+		crash_log_frame();
+		program_run_frame();
+		cave_sound_drop();
+		widgets_frame(false);
+		hiscore_frame(replay_has_table, false);
+		replay_after_playback_frame();
+		reset_asked = false;
+	}
+	(void)in0;
+	(void)in1;
+	video_latch_sprites();
+	draw_picture();
+	if (audio)
+		audio_restart();
+	return true;
+}
+
+static bool menu_in_replay(void)
+{
+	return replay_playing();
+}
+
+/* A replay stopped (its end, STOP REPLAY, a reset): the player's EEPROM, slowdown and high score file back, the board
+   reset, the main menu's replays page up */
+static void replay_end(void)
+{
+	if (!replay_playing())
+		return;
+	menu_main_menu();    /* (replay_restore first) */
+	menu_open_replays();
+}
+
+static void menu_test_mode(void)
+{
+	service_held = SERVICE_MENU_FRAMES;    /* (no reset: the game looks at the switch after its warning) */
+	menu_notice("THE TEST SWITCH HELD");
+}
+
+/* the monitor the window was last put on (settings.monitor): moved only when the setting changes, so a window
+   dragged to another monitor stays there otherwise */
+static int monitor_shown;
+
+/* the window to the monitor the settings name: out of full screen, then its size and centred there (full screen
+   again after, by menu_apply_window) */
+static void window_to_monitor(void)
+{
+	int display;
+
+	monitor_shown = options.monitor;
+	settings_monitor_use(options.monitor);
+	display = settings_monitor_display();
+	if (SDL_GetWindowDisplayIndex(window) == display)
+		return;
+	if (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN_DESKTOP)
+		SDL_SetWindowFullscreen(window, 0);
+	SDL_SetWindowSize(window, shown_width() * options.scale, shown_height() * options.scale);
+	SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED_DISPLAY(display), SDL_WINDOWPOS_CENTERED_DISPLAY(display));
+}
+
+static void menu_apply_window(void)
+{
+	if (options.monitor != monitor_shown)
+		window_to_monitor();
+	if (options.fullscreen)
+		set_fullscreen();
+	else
+	{
+		SDL_SetWindowFullscreen(window, 0);
+		SDL_SetWindowSize(window, shown_width() * options.scale, shown_height() * options.scale);
+	}
+}
+
+/* the smoothing and vsync, as the settings have them */
+static void menu_apply_video(void)
+{
+	SDL_SetTextureScaleMode(texture, options.smooth ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+	if (SDL_RenderSetVSync(renderer, options.vsync ? 1 : 0) != 0)
+		fprintf(stderr, "vsync: %s\n", SDL_GetError());
+}
+
+/* the auto-fire into the EEPROM now (both ways: off as the test mode clears it); the game reads it at its reset */
+static void menu_apply_auto_fire(void)
+{
+	eeprom_c_button_full_auto(options.c_button_full_auto);
+	eeprom_keep(false);
+}
+
+static void menu_quit(void)
+{
+	running = 0;
+}
+
+/* ---- the update (updater.h) ---- */
+
+/* the releases' repository on GitHub, and the end of the package's name for this system (tools/make_release) */
+#ifndef UPDATE_REPOSITORY
+#define UPDATE_REPOSITORY "CapsLock4284/ESPRaDe-Recomp"
+#endif
+#ifdef _WIN32
+#define UPDATE_PACKAGE "-win64.zip"
+#else
+#define UPDATE_PACKAGE "-linux-x64.tar.gz"
+#endif
+
+static bool update_restart;             /* installed: the new program started as this one closes */
+
+/* the update downloaded: its files put in place and the program closed to start again (or the menu says why not) */
+static void menu_install_update(void)
+{
+	stats_save();
+	if (updater_install())
+	{
+		update_restart = true;
+		running = 0;
+	}
+}
+
+static int menu_state_slot(int step)
+{
+	if (step)
+		state_slot = ((state_slot + step) % STATE_SLOTS + STATE_SLOTS) % STATE_SLOTS;
+	return state_slot;
+}
+
+static bool menu_state_used(int slot)
+{
+	return slot_states[slot] != NULL;
+}
+
+#define CHEATS_MAX 16
+
+/* --playtest: the game played through by itself (playtest.h), shown in the window now and then, as fast as it goes:
+   no sound, nothing saved. Its exit code: 0 every run passed */
+static int run_playtest(void)
+{
+	char path[1100], message[1600];
+	const Uint64 began = SDL_GetPerformanceCounter(), tick = SDL_GetPerformanceFrequency();
+	Uint64 shown = 0;
+	bool stopped = false;
+	int result = PLAYTEST_GOING;
+
+	snprintf(path, sizeof(path), "%sesprade_playtest.txt", paths_folder());
+	playtest_begin(path, rom_set.version);
+	program_set_slowdown(true);    /* (the arcade's: whatever the settings say) */
+	SDL_RenderSetVSync(renderer, 0);
+	picture_wanted = false;        /* (drawn here, now and then) */
+	crash_log_not_replayable("a playtest (player 1 kept from harm)");
+	while (result == PLAYTEST_GOING && !stopped)
+	{
+		SDL_Event event;
+
+		while (SDL_PollEvent(&event))
+			if (event.type == SDL_QUIT || (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE))
+				stopped = true;
+		for (int count = 0; count < 64 && result == PLAYTEST_GOING; count++)
+		{
+			cave_board.in0 = (uint16_t)~playtest_inputs();
+			cave_board.in1 = 0xFFFFu;
+			crash_log_frame();
+			program_run_frame();
+			cave_sound_drop();
+			video_latch_sprites();
+			result = playtest_frame();
+		}
+		if (SDL_GetPerformanceCounter() - shown >= tick / 30u)
+		{
+			char title[192];
+
+			shown = SDL_GetPerformanceCounter();
+			draw_picture();
+			show_picture(picture);
+			present();
+			snprintf(title, sizeof(title), "ESP Ra.De. PLAYTEST  %s  (Esc: stop)", playtest_status());
+			SDL_SetWindowTitle(window, title);
+		}
+	}
+	crash_log_finish();    /* (no crash: the run's inputs not written) */
+	fputs(playtest_finish((double)(SDL_GetPerformanceCounter() - began) / (double)tick, stopped), stderr);
+	snprintf(message, sizeof(message), "%s\n\nThe report, stage by stage: %s", playtest_summary(), path);
+	SDL_ShowSimpleMessageBox(result == PLAYTEST_PASSED ? SDL_MESSAGEBOX_INFORMATION : SDL_MESSAGEBOX_WARNING,
+		"ESP Ra.De. playtest", message, window);
+	return result == PLAYTEST_PASSED ? 0 : 1;
+}
+
+int main(int argc, char **argv)
+{
+	const char *cheat_names[CHEATS_MAX];
+	bool rom_given = false, playtest = false;
+	int cheat_count = 0, list_cheats = 0;
+	bool settings_written;
+	const char *problem;
+	Uint64 next, period;
+
+	{
+		/* esprade.log beside the program (Windows: stderr; a crash written there) */
+		char log_path[1100];
+
+		snprintf(log_path, sizeof(log_path), "%sesprade.log", paths_folder());
+		crash_log_start(log_path, paths_folder());
+		/* (the replays: their folder beside the program) */
+#ifdef _WIN32
+		snprintf(log_path, sizeof(log_path), "%sreplays\\", paths_folder());
+#else
+		snprintf(log_path, sizeof(log_path), "%sreplays/", paths_folder());
+#endif
+		replay_folder(log_path);
+	}
+	cave_board_describe(&cave_board_esprade);
+	/* the settings file, then the command line over it */
+	settings_defaults(&file_options);
+	settings_path[0] = '\0';
+	for (int index = 1; index + 1 < argc; index++)
+		if (!strcmp(argv[index], "--settings"))
+			snprintf(settings_path, sizeof(settings_path), "%s", argv[index + 1]);
+	if (!settings_path[0])
+		snprintf(settings_path, sizeof(settings_path), "%sesprade.ini", paths_folder());
+	problem = settings_load(&file_options, settings_path, &settings_written);
+	/* (not yet for ESP Ra.De.: later.c) */
+	file_options.side_panels = PANELS_OFF;
+	file_options.hitbox = file_options.aura = file_options.bullets = false;
+	options = file_options;    /* (the command line goes over it, for this run only) */
+	if (problem)
+	{
+		char message[1400];
+
+		snprintf(message, sizeof(message), "%s: %s.\nThose settings keep their defaults.", settings_path, problem);
+		fprintf(stderr, "%s\n", message);
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "ESP Ra.De. settings", message, NULL);
+	}
+	for (int index = 1; index < argc; index++)
+	{
+		const char *const value = index + 1 < argc ? argv[index + 1] : NULL;
+
+		if (!strcmp(argv[index], "--settings") && value)
+			index++;
+		else if (!strcmp(argv[index], "--rom") && value)
+		{
+			snprintf(options.rom, sizeof(options.rom), "%s", argv[++index]);
+			rom_given = true;    /* (the set read again, and extracted again) */
+		}
+		else if (!strcmp(argv[index], "--cheat") && value && cheat_count < CHEATS_MAX)
+			cheat_names[cheat_count++] = argv[++index];
+		else if (!strcmp(argv[index], "--cheats") && value)
+			snprintf(options.cheats, sizeof(options.cheats), "%s", argv[++index]);
+		else if (!strcmp(argv[index], "--list-cheats"))
+			list_cheats = 1;
+		else if (!strcmp(argv[index], "--playtest"))
+		{
+			fprintf(stderr, "--playtest: not made for ESP Ra.De. yet\n");
+			return 1;
+		}
+		else if (!strcmp(argv[index], "--no-sound"))
+			options.sound = false;
+		else if (!strcmp(argv[index], "--eeprom") && value)
+			snprintf(options.eeprom, sizeof(options.eeprom), "%s", argv[++index]);
+		else if (!strcmp(argv[index], "--scale") && value)
+			options.scale = atoi(argv[++index]);
+		else if (!strcmp(argv[index], "--monitor") && value)
+			options.monitor = SDL_clamp(atoi(argv[++index]), 0, SETTINGS_MONITORS);
+	}
+	settings_monitor_use(options.monitor);
+	if (options.scale < 1)
+		options.scale = 1;
+	{
+		/* (the ROM set and the cheat file as the settings name them: from the working folder, else beside the
+		   program, as a game started from a desktop's file manager or a launcher may not be started in its folder) */
+		char found[sizeof(options.rom)];
+
+		paths_find(options.rom, found, sizeof(found));
+		snprintf(options.rom, sizeof(options.rom), "%s", found);
+		paths_find(options.cheats, found, sizeof(found));
+		snprintf(options.cheats, sizeof(options.cheats), "%s", found);
+	}
+	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER) != 0)
+	{
+		fprintf(stderr, "SDL: %s\n", SDL_GetError());
+		return 1;
+	}
+	pads_load_mappings(paths_folder());    /* (before the devices' events are read: pads.h) */
+	if (options.version != 0 && !program_has_version(options.version))
+	{
+		fprintf(stderr, "no Japanese program in this build: the World version\n");
+		options.version = 0;
+	}
+	if (options.version != 0 && (problem = game_data_open(options.version, rom_given)) != NULL)
+	{
+		/* (no Japanese set, or its window closed: the World version, told in the menu) */
+		fprintf(stderr, "the Japanese version: %s: the World version\n", problem[0] ? problem : "no ROM set");
+		options.version = 0;
+		version_fell_back = true;
+	}
+	if ((options.version == 0 && (problem = game_data_open(0, rom_given)) != NULL)
+			|| (problem = program_start()) != NULL)
+	{
+		if (problem[0])
+			show_problem(problem);
+		SDL_Quit();
+		return 1;
+	}
+	own_cheats_add();               /* (the port's own: there without the cheat file; before --list-cheats) */
+	if (list_cheats)
+	{
+		printf("the cheats of %s:\n", options.cheats);
+		cheats_list(options.cheats);
+		SDL_Quit();
+		return 0;
+	}
+	if (!playtest)
+	{
+		/* (a playtest: the ROM set's own EEPROM, the game's own high scores, nothing kept) */
+		eeprom_open(options.eeprom[0] ? options.eeprom : NULL);
+		hiscores_open();
+	}
+	{
+		/* the files an update left (.old) deleted; the newest release looked up (on its thread: the game goes on) */
+		char *const base = playtest ? NULL : SDL_GetBasePath();
+
+		if (base)
+		{
+			updater_cleanup(base);
+#ifdef ESPRADE_VERSION
+			if (options.check_updates)
+				updater_check(base, UPDATE_REPOSITORY, UPDATE_PACKAGE, ESPRADE_VERSION);
+#endif
+			SDL_free(base);
+		}
+	}
+	/* (the run's inputs kept from its first frame) */
+	crash_log_reset(playtest || options.slowdown, rom_set.version,
+		!playtest && options.save_high_scores ? hiscore_table() : NULL);
+	replay_reset();
+	game_watch_reset();
+	cheats_load(options.cheats);
+	for (int cheat = 0; cheat < (playtest ? 0 : cheat_count); cheat++)
+		if ((problem = cheats_enable(options.cheats, cheat_names[cheat])) != NULL)
+		{
+			show_problem(problem);
+			SDL_Quit();
+			return 1;
+		}
+	window = SDL_CreateWindow("ESP Ra.De.", SDL_WINDOWPOS_CENTERED_DISPLAY(settings_monitor_display()),
+		SDL_WINDOWPOS_CENTERED_DISPLAY(settings_monitor_display()),
+		shown_width() * options.scale, shown_height() * options.scale,
+		SDL_WINDOW_RESIZABLE | (options.fullscreen && !options.exclusive ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
+	if (window)
+	{
+		const int display = SDL_GetWindowDisplayIndex(window);
+		SDL_Rect bounds = { 0, 0, 0, 0 };
+		const char *const name = SDL_GetDisplayName(display);
+
+		window_icon_set(window);
+		window_title();
+		monitor_shown = options.monitor;
+		SDL_GetDisplayBounds(display, &bounds);
+		fprintf(stderr, "monitor %d of %d (setting %d): %s, %dx%d\n", display + 1, SDL_GetNumVideoDisplays(),
+			options.monitor, name ? name : "?", bounds.w, bounds.h);
+	}
+	if (window && options.fullscreen && options.exclusive)
+		set_fullscreen();    /* (exclusive: at the desktop's mode, not the window's size) */
+	{
+		/* the one asked for (SDL falls back to another if it can't make it). auto: on Windows Direct3D 12, which
+		   PresentMon showed reaching the screen on its own ("independent flip", 1.4 ms after the present on the
+		   owner's PC); SDL's own choice there, Direct3D 9, goes through the compositor (27 ms) */
+		const char *driver = options.renderer > 0 ? settings_renderer_names[options.renderer] : NULL;
+#ifdef _WIN32
+		if (!driver)
+			driver = "direct3d12";
+#endif
+		if (driver)
+			SDL_SetHint(SDL_HINT_RENDER_DRIVER, driver);
+	}
+	renderer = window ? SDL_CreateRenderer(window, -1,
+		options.renderer == RENDERERS - 1 ? SDL_RENDERER_SOFTWARE : SDL_RENDERER_ACCELERATED) : NULL;
+	if (!renderer)
+		renderer = window ? SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE) : NULL;
+	texture = renderer ? SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
+		VIDEO_HEIGHT, VIDEO_WIDTH) : NULL;
+	if (!texture)
+	{
+		show_problem(SDL_GetError());
+		SDL_Quit();
+		return 1;
+	}
+	SDL_SetTextureScaleMode(texture, options.smooth ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+	for (int side = 0; side < 2; side++)
+		if (!(panel_textures[side] = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
+				WIDGET_MAX_W, WIDGET_H)))
+			fprintf(stderr, "side panels: %s\n", SDL_GetError());    /* (their place left black then) */
+	if (SDL_RenderSetVSync(renderer, options.vsync ? 1 : 0) != 0)
+		fprintf(stderr, "vsync: %s\n", SDL_GetError());
+	program_at_screen_vblank = at_screen_vblank;
+	if (playtest)
+	{
+		const int code = run_playtest();
+
+		SDL_Quit();
+		return code;
+	}
+	{
+		menu_host menu = { 0 };
+
+		menu.options = &options;
+		menu.file = &file_options;
+		menu.path = settings_path;
+		menu.pads = pads;
+		menu.reset = menu_reset;
+		menu.test_mode = menu_test_mode;
+		menu.apply_window = menu_apply_window;
+		menu.apply_video = menu_apply_video;
+		menu.apply_auto_fire = menu_apply_auto_fire;
+		menu.quit = menu_quit;
+		menu.state = state_action;
+		menu.state_slot = menu_state_slot;
+		menu.state_used = menu_state_used;
+		menu.main_menu = menu_main_menu;
+		menu.training = menu_training;
+		menu.in_training = menu_in_training;
+		menu.retry_training = menu_retry_training;
+		menu.keep_replay = menu_keep_replay;
+		menu.play_replay = menu_play_replay;
+		menu.in_replay = menu_in_replay;
+		menu.stop_replay = replay_end;
+		menu.install_update = menu_install_update;
+		menu.version = menu_version;
+		menu.set_version = switch_version;
+		menu_init(&menu);
+		if (options.main_menu)
+			menu_open_front();    /* (the main menu first: the game waits at its start until START GAME) */
+	}
+	if (data_extracted)
+		menu_notice("ROM DATA EXTRACTED");
+	else if (version_fell_back)
+		menu_notice("NO JAPANESE ROM SET: THE WORLD VERSION");
+	if (options.sound)
+		audio_open();
+	if (audio)
+		audio_restart();
+	SDL_SetHint(SDL_HINT_TIMER_RESOLUTION, "1");
+	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
+
+	program_set_slowdown(options.slowdown);    /* (the arcade's slowdown, as the settings have it) */
+	period = SDL_GetPerformanceFrequency() * CAVE_FRAME_USEC / 1000000u;
+	next = SDL_GetPerformanceCounter() + period;
+	pads_scan(pads);    /* (the gamepads plugged in already: the ROM drop window may have taken their events) */
+	while (running)
+	{
+		SDL_Event event;
+		const Uint64 frame_began = SDL_GetPerformanceCounter();
+
+		if (program_frames() % EEPROM_CHECK_FRAMES == 0)
+			eeprom_keep(false);
+		while (SDL_PollEvent(&event))
+		{
+			if (event.type == SDL_RENDER_TARGETS_RESET || event.type == SDL_RENDER_DEVICE_RESET)
+			{
+				crt_reset();    /* (its textures lost: made again) */
+				gadgets_invalidate();    /* (the gadget panels' pictures lost: given whole again) */
+			}
+			if (event.type == SDL_QUIT)
+				running = 0;
+			else if (event.type == SDL_JOYDEVICEADDED)
+				pads_added(pads, event.jdevice.which);    /* (every device: a game controller's comes too) */
+			else if (event.type == SDL_JOYDEVICEREMOVED)
+				pads_removed(pads, event.jdevice.which);
+			else if (event.type == SDL_KEYDOWN && !event.key.repeat
+					&& event.key.keysym.sym == SDLK_F9)
+				options.show_fps = !options.show_fps;    /* (the FPS meter: for this run; the menu's is kept) */
+			else if (event.type == SDL_KEYDOWN && !event.key.repeat
+					&& (event.key.keysym.sym == SDLK_F11
+						|| (event.key.keysym.sym == SDLK_RETURN && (event.key.keysym.mod & KMOD_ALT))))
+			{
+				options.fullscreen = !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN_DESKTOP);
+				if (options.fullscreen)
+					set_fullscreen();
+				else
+					SDL_SetWindowFullscreen(window, 0);
+			}
+			else if (menu_is_open())
+				menu_event(&event);
+			else if ((event.type == SDL_KEYDOWN && !event.key.repeat && event.key.keysym.sym == SDLK_ESCAPE)
+					|| (event.type == SDL_CONTROLLERBUTTONDOWN && event.cbutton.button == SDL_CONTROLLER_BUTTON_BACK))
+				menu_open();    /* (the options menu: the game paused while it is up) */
+		}
+		if (menu_just_closed())
+		{
+			ignore_held_inputs();
+			if (audio)
+				audio_restart();
+		}
+		if (!running)
+			break;
+		if (menu_is_open())
+		{
+			/* (the game paused: the menu over its last picture, at the board's pace) */
+			static uint32_t menu_picture[VIDEO_WIDTH * VIDEO_HEIGHT];
+
+			menu_tick();
+			audio_menu_frame();
+			menu_draw(picture, menu_picture);
+			show_picture(menu_picture);
+			goto pace;
+		}
+		if (program_slowdown() != options.slowdown && !replay_playing())
+		{
+			program_set_slowdown(options.slowdown);    /* (changed in the menu) */
+			crash_log_not_replayable("the slowdown setting changed");
+		}
+		hotkeys();
+		{
+			/* fast forward, while its key or button is held: fast_forward_speed of the game's frames in this one,
+			   the last one shown, no sound */
+			const bool fast = hotkey_down(HOTKEY_FAST_FORWARD);
+			const bool skip = options.skip_warning && warning_showing();
+			const int frames = skip ? WARNING_FRAMES_AT_ONCE : fast ? options.fast_forward_speed : 1;
+
+			if (fast != fast_forwarding)
+			{
+				fast_forwarding = fast;
+				window_title();
+				if (!fast && audio)
+					audio_restart();
+			}
+			for (int count = 0; count < frames; count++)
+			{
+				if (skip && !warning_showing())
+					break;    /* (the warning over: the attract mode's first picture from the next frame on) */
+				const Uint64 run_began = SDL_GetPerformanceCounter();
+
+				if (replay_playing())
+				{
+					/* (a replay: its inputs; over at its end) */
+					if (!replay_next(&cave_board.in0, &cave_board.in1))
+					{
+						replay_over = true;
+						break;
+					}
+				}
+				else
+					read_keys();
+				picture_wanted = options.arcade_timing && count == frames - 1;
+				crash_log_frame();
+				program_run_frame();
+				meter_board_frame();
+				widgets_frame(!state_loaded && !cheats_any_on() && options.slowdown && !replay_playing());
+				game_watch_frame(!state_loaded && !cheats_any_on() && options.slowdown && !replay_playing());
+				achievements_frame(true);
+				stats_frame();
+				if (!replay_playing())
+					cheats_apply();    /* (a replay is its inputs alone) */
+				if (fast || skip)
+					cave_sound_drop();
+				else
+					audio_queue();
+				video_latch_sprites();    /* (VBLANK: the 013 takes the sprites) */
+				hitbox_record();
+				reset_asked = false;      /* (done: the frame began from the reset) */
+				if (cheats_any_on())
+				{
+					state_loaded = true;    /* (an assist: the game doesn't count) */
+					crash_log_not_replayable("a cheat was on");
+				}
+				if (replay_playing())
+				{
+					hiscore_frame(replay_has_table, false);    /* (the table as the recording had it put back) */
+					if (!replay_after_playback_frame())
+						menu_notice("THE REPLAY IS OUT OF STEP");
+				}
+				else
+				{
+					hiscore_frame(options.save_high_scores, !state_loaded);
+					if (state_loaded && !cheats_any_on() && hiscore_between_games())
+					{
+						state_loaded = false;      /* (a new game: its scores are kept again) */
+						hiscore_game_not_kept();    /* (the table as the file has it: none of that game's scores) */
+					}
+					if (replay_after_frame())
+					{
+						ask_replay = true;    /* (a game over: its replay kept or not) */
+						break;
+					}
+				}
+				spend(SPENT_RUN, run_began);
+			}
+			if (!widgets_toast_busy())
+			{
+				/* an achievement earned: shown over the right panel (or as a notice, the panels off) */
+				const int more = achievements_waiting() - 1;
+				const char *const name = achievements_next_shown();
+
+				if (name && panels_shown())
+				{
+					widgets_toast(name, more);
+					ui_sound_play(UI_SOUND_ACHIEVEMENT);
+				}
+				else if (name)
+				{
+					char text[48];
+
+					snprintf(text, sizeof(text), "ACHIEVEMENT: %s", name);
+					menu_notice(text);
+				}
+			}
+			if (replay_over)
+			{
+				replay_over = false;
+				replay_end();
+				menu_notice("END OF THE REPLAY");
+			}
+			else if (ask_replay)
+			{
+				ask_replay = false;
+				menu_ask_save_replay();
+			}
+			if (training_on && options.training_retry)
+			{
+				/* RETRY ON MISS: a life lost, the place again a second later (the miss seen first) */
+				const int lives = training_lives();
+
+				if (lives < training_lives_seen && training_retry_frames == 0)
+					training_retry_frames = 58;
+				training_lives_seen = lives;
+				if (training_retry_frames > 0 && --training_retry_frames == 0)
+					menu_retry_training();
+			}
+			{
+				const Uint64 look_began = SDL_GetPerformanceCounter();
+
+				look_ahead();    /* (the picture the board shows now) */
+				spend(SPENT_LOOK_AHEAD, look_began);
+			}
+		}
+		{
+			const Uint64 show_began = SDL_GetPerformanceCounter();
+
+			show_picture(with_meter(menu_with_notice(with_speed(with_overlays(picture)))));
+			spend(SPENT_SHOW, show_began);
+		}
+pace:
+		meter_frame_end(frame_began, next);
+
+		/* (the board's 57.55 frames a second: SDL_Delay may sleep a whole tick of the system's timer longer than
+		   asked, up to 15 ms on Windows, so it sleeps only to 2 ms before the frame's time, and the rest is waited
+		   out on the counter) */
+		{
+			const Uint64 frequency = SDL_GetPerformanceFrequency(), margin = frequency * 2u / 1000u;
+			Uint64 now = SDL_GetPerformanceCounter();
+
+			if (now + margin < next)
+				SDL_Delay((Uint32)((next - now - margin) * 1000u / frequency));
+			while ((now = SDL_GetPerformanceCounter()) < next)
+				;
+			{
+				/* (a slower training game: its frames further apart, game_speed) */
+				const Uint64 paced = period * 100u / (Uint64)game_speed();
+
+				next = pace_next(now, next, paced);
+			}
+		}
+	}
+	stats_save();
+	file_save_flush();    /* (the files still waiting for file_save's helper written before the program ends) */
+	crash_log_finish();
+	eeprom_keep(true);
+	for (int slot = 0; slot < STATE_SLOTS; slot++)
+		program_state_free(slot_states[slot]);
+	for (int index = 0; index < TRAINING_KEPT; index++)
+		program_state_free(training_kept[index].state);
+	if (audio)
+		SDL_CloseAudioDevice(audio);
+	scaler_quit();
+	layer_filter_quit();
+	SDL_Quit();
+	if (update_restart && !updater_restart(argv))
+		fprintf(stderr, "updated: the new program could not be started, start it again\n");
+	return 0;
+}

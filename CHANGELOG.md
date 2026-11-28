@@ -10,6 +10,10 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
   Ra.De.'s own; the whole program translates (`python tools/decompile.py` writes `src/`).
 - Headless test tools (`tests/build.sh`): `boot` (the program from the reset, pictures every 100 frames) and
   `sprite_sheet` (the sprites' graphics without the program).
+- **The game in a window** (`ports/sdl2`, CMakeLists.txt): DoDonPachi Recomp's port with ESP Ra.De.'s memory
+  (`game_memory.h`): the window and its video settings, the sound, the controls (A shot, B laser, C guard barrier),
+  the EEPROM, save states, fast forward, free play, the high scores kept, replays, MAME's cheat files, the main and
+  options menus. Not yet: the side panels, training, achievements, statistics, the hitbox, playtest.
 - The check against MAME's 68000: `tools/cref` (`cref_timed`, built by `tools/cref/build.sh`) and
   `tests/slowdown_check` with `tests/slowdown_compare.py`, as DoDonPachi Recomp's; probes for finding a difference
   (IRQLOG, WRITELOG, PROBELOG, RAMLOG, SHOTS: pictures every N VBLANKs); INVINCIBLE=1 in both for the long runs.

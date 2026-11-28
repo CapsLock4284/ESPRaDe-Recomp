@@ -52,6 +52,24 @@
   - [ ] 0475DE (lost_stack in the C: "move (A7)+, SR; movem.l (A7)+" then rts): not yet looked at; never reached so far
   - [ ] (a nit) the sound chip's register writes: MAME's word has the register's high byte the program had in D0
         (3f09), the port's 0009; the YMZ280B reads only the low byte
-- [ ] The sound (the YMZ280B, as DoDonPachi's): heard; its music and voices grouped
-- [ ] The window port, from DoDonPachi Recomp's (with the SDK's port kit)
+- [ ] The sound (the YMZ280B, as DoDonPachi's): heard; its music and voices grouped (the board description's
+      cave_sound_desc: then the SOUND page's MUSIC, EFFECTS and VOICES back, hidden for now)
+- [ ] The window port, from DoDonPachi Recomp's (with the SDK's port kit):
+  - [x] the game's memory found (28-11-2026, `ports/sdl2/game_memory.h`: from the boot's code and the test runs' work
+        RAM): the mode, the between-games flag, the stage and loop, the characters, the scores, lives, the high score
+        table; the warning's end, the test switch, the buttons (A shot, B laser, C guard barrier: the game's HOW TO
+        PLAY)
+  - [x] carried over: the window, the video settings, the sound, the controls, the EEPROM, save states, fast
+        forward, free play, the high scores kept (hiscore.c: ESP Ra.De.'s table), replays (replay.c: its stage,
+        loop and character), MAME's cheat files, the main and options menus (in the port's own font: ESP Ra.De.'s
+        text is sprites), the window icon (tools/make_icon.py: recoloured); it compiles (gcc); built and played
+        on Windows by the owner
+  - [ ] the menus' sounds chosen by ear (ui_sound.c: the player select's cursor, a game's start, the continue's
+        count down, a coin, and the SOUND page's examples: found by the voices the game starts, not listened to)
+  - [ ] the test mode's settings from the menus (DIFFICULTY, and whatever ESP Ra.De.'s auto-fire is): its EEPROM's
+        layout to find
+  - [ ] DoDonPachi Recomp's parts made for ESP Ra.De. (later.c holds them as nothing): the side panels (classic and
+        gadgets), training, achievements, statistics, the hitbox, the port's own cheats, --playtest
+  - [ ] the player's README for the release (ports/sdl2/release/README.txt is still DoDonPachi's), and
+        tools/make_release.ps1 / .sh
 - [ ] The Japanese versions

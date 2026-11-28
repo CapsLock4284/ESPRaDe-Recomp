@@ -1,0 +1,57 @@
+/**
+ *    Name:        ui_sound.h
+ *    Description: the port's own sounds (the menus' and the achievement pop-up's), borrowed from the game's: samples
+ *                 of its YMZ280B, decoded from the ROM set's data and mixed over the game's sound (as DonPachi
+ *                 Recomp's, whose are its effects chip's)
+ *    Version:     0.1.0
+ *    Created:     19-11-2026
+ *
+ *    license:BSD-3-Clause
+ *    The samples: found by the sounds the game plays (the YMZ280B's voices as each one starts, logged frame by
+ *    frame): the player select's cursor, a game's start, a short one of its own for going back, and a coin's (for
+ *    now: to be chosen by ear). Decoded as the chip does (its 4-bit ADPCM at the rate the game plays them, frequency
+ *    $5D: 88,200 Hz x 94 / 512, about 16,193 a second), at the game's own level for each, to the port's 48 kHz. One
+ *    plays at a time: a new one cuts the last.
+ */
+#ifndef ESPRADE_UI_SOUND_H
+#define ESPRADE_UI_SOUND_H
+
+#include <stdint.h>
+
+typedef enum
+{
+	UI_SOUND_MOVE,          /* the menu's cursor moved, or a value changed */
+	UI_SOUND_CHOOSE,        /* an entry chosen */
+	UI_SOUND_BACK,          /* back out of a page, or the menu closed */
+	UI_SOUND_ACHIEVEMENT,   /* the achievement pop-up */
+	UI_SOUNDS
+} ui_sound;
+
+void ui_sound_play(ui_sound sound);
+
+/* The sound playing mixed into 'count' samples of the game's (48 kHz mono), its samples taken */
+void ui_sound_mix(int16_t *samples, unsigned count);
+
+/* A sound is playing */
+int ui_sound_playing(void);
+
+/* The SOUND page's examples: a clip of the game's music, of its effects (shots and enemies shot down) and of a voice,
+   from the ROM set, played over and over while their volume is set, at its level as it is changed */
+typedef enum
+{
+	UI_PREVIEW_MUSIC,
+	UI_PREVIEW_EFFECTS,
+	UI_PREVIEW_VOICES,
+	UI_PREVIEWS,
+	UI_PREVIEW_NONE = -1
+} ui_preview;
+
+/* That one playing (from its start, if another or none was) */
+void ui_sound_preview(ui_preview preview);
+
+void ui_sound_preview_stop(void);
+
+/* The example playing mixed into 'count' samples, at its group's level (levels: music, effects, voices, 0-1) */
+void ui_sound_mix_preview(int16_t *samples, unsigned count, const float levels[UI_PREVIEWS]);
+
+#endif

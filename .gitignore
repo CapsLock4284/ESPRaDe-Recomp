@@ -6,6 +6,12 @@
 /src/
 /src_jpn/
 /assets/
+# the player's files a run writes (saves, recordings, settings)
+*.inp
+*.eeprom
+*.hiscore
+*.esreplay
+esprade.ini
 # builds and the translator's reports
 /build/
 /release/
