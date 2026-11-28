@@ -14,6 +14,16 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
   (`game_memory.h`): the window and its video settings, the sound, the controls (A shot, B laser, C guard barrier),
   the EEPROM, save states, fast forward, free play, the high scores kept, replays, MAME's cheat files, the main and
   options menus. Not yet: the side panels, training, achievements, statistics, the hitbox, playtest.
+- **The last direction pressed wins**: left and right held together (or up and down), the one pressed last moves
+  you, and the other again once it is let go, as a keyboard player expects (it used to stop the ship, as the
+  arcade's wiring does). On by default; CONTROLS > OPPOSITE DIRS (LAST WINS or BOTH), or `last_direction_wins` in
+  `esprade.ini`.
+- **CRT CURVE**: SETTINGS > GRAPHICS > CRT CURVE sets the CRT look's curve on its own: FLAT keeps the CRT's lines,
+  phosphor stripes and glow on a flat screen; LIGHT or FULL; AS CRT (the default) is the curve of the CRT level
+  chosen, as before.
+- **The menus' entries fit their pages**: a page with more entries than fit puts them a little closer together, so
+  none runs into the hints at the foot, and a label too long for its value is cut short rather than running into
+  it.
 - **Autofire, as MAME's**: an AUTOFIRE button (V, or Y on a gamepad) that presses button A for a number of frames,
   then lets it go for a number, over and over while held (CONTROLS: AUTOFIRE ON, AUTOFIRE OFF, 1-8 frames each; 1
   and 1 by default).
