@@ -28,7 +28,21 @@
       title, a coin and Start, the player select with its countdown and its demo of the shots; no unmapped reads or
       writes in 1,200 frames
 - [ ] Checked frame by frame against MAME's 68000 (tools/cref, as DoDonPachi Recomp's), the slowdown with it; then
-      against the real MAME (tools/mame, as DonPachi Recomp's dp_check.lua)
+      against the real MAME (tools/mame, as DonPachi Recomp's dp_check.lua). Under way (27-11-2026, `tools/cref/build.sh`,
+      `tests/slowdown_check`, `tests/slowdown_compare.py`), the attract mode played as DoDonPachi's:
+  - [x] the interrupt's cause read at the very cycle the VBLANK comes (the SDK's cave_vblank_due): game frame 5
+  - [x] a "returns for its caller too" flag kept past the function it was for (the core's LEFT_CALLER, cleared on the
+        way back now): 045E5C lost its last 48 cycles every frame (game frame 13)
+  - [x] the third "pea (d16,PC)" (0033CE, PUSHED_RETURNS): 003372 ended there (game frame 1,015)
+  - [x] the last cases of five jump tables, code straight after their stubs (EXTRA_RECORDS: 012B5C, 006C74, 04A65A,
+        04A078/04A13E, 04EEAC): sprites left undrawn (game frames 5,057 and 11,549). The other tables whose stubs code
+        follows were looked through (that code the first case's, a branch's target too, or not code); 045E76's mask
+        ($3c) is wider than its 11 records, left as it is
+  - [x] 45,000 VBLANKs (`cref_timed --frames 45000 --play`, `slowdown_check 45000`): every game frame the same, the
+        same 699 slowed down (27-11-2026)
+  - [ ] longer runs and more of the game played (later stages, deaths, the continue, the ending), then the real MAME
+  - [ ] (a nit) the sound chip's register writes: MAME's word has the register's high byte the program had in D0
+        (3f09), the port's 0009; the YMZ280B reads only the low byte
 - [ ] The sound (the YMZ280B, as DoDonPachi's): heard; its music and voices grouped
 - [ ] The window port, from DoDonPachi Recomp's (with the SDK's port kit)
 - [ ] The Japanese versions

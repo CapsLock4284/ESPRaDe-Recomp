@@ -6,9 +6,11 @@ Cave's 68000 board. It is the third game of the family, after
 [DonPachi Recomp](https://github.com/CapsLock4284/DonPachi-Recomp) and
 [DoDonPachi Recomp](https://github.com/CapsLock4284/DoDonPachi-Recomp), and uses the same tools.
 
-**Status: early.** The whole program translates to C (1,840 routines) and runs on Cave68kSDK headless: it boots
-through the warning, the score ranking and the title to the player select. It is not yet checked against MAME, and
-there is no window port yet. See `TODO.md` for the plan.
+**Status: early.** The whole program translates to C (1,844 routines) and runs on Cave68kSDK headless: it boots
+through the warning, the score ranking and the title to the player select. Checked against MAME's 68000 frame by
+frame (`tools/cref`, `tests/slowdown_check`), slowdown included: 45,000 VBLANKs (12.5 minutes) the same at every
+frame. Not yet checked against the real MAME, no sound checks, and there is no window port yet. See `TODO.md` for
+the plan.
 
 You need your own ROM set: MAME's `esprade` (World, 1998 4/22 International Ver.) or one of its Japanese clones
 `espradej` (1998 4/21) and `espradejo` (1998 4/14). No ROMs, and nothing extracted from them, are part of this
@@ -21,6 +23,8 @@ repository.
 | `runtime/` | Cave68kSDK (submodule): the board model and the ports' shared parts |
 | `tools/core/` | arcade-decomp (submodule): the translator |
 | `tools/` | this game's profile for the translator (`game_profile.py`), its ROM set reader (`esprade_rom.py`), `decompile.py` |
+| `tools/cref/` | `cref_timed`: the original program on MAME's 68000 core, for the frame-by-frame check (`build.sh`) |
+| `tests/` | headless tools: `boot`, `sprite_sheet`, `slowdown_check` (+ `slowdown_compare.py`), built by `build.sh` |
 | `symbols.txt` | names for the program's routines and variables (addresses and names only) |
 
 `rom/`, `src/`, `build/` and anything made from the ROM set are git-ignored.

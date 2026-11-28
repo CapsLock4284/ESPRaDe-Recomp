@@ -467,6 +467,22 @@ UNTAKEN_JUMPS = {
 }
 
 
+# {a table's place: its last record, the code straight after its stubs} for the jmp (d,PC,Dn) tables whose last case
+# is that code, which none of the stubs goes to (the rule in stub_addresses takes only the code the first case goes
+# to). 012B5C "jmp ($2,PC,D0.w)", D0 ($1c,A6): bra.w 012DBE, bra.w 012CB6, then case 8 at 012B68 (the attract mode's
+# game frame 5,057: a sprite left undrawn, the C's switch had no case for it, tools/cref); 006C74 "jmp ($4,PC,D6.w)",
+# D6 ($1c,A6) & 3 times 4 (006C92): three bra.w, then case 12 at 006C86; 04A65A "jsr ($c,PC,D0.w)", D0 & $1c: seven
+# bra.w, then case 28 at 04A684 (game frame 11,549: an object's sprite); 04A078 and 04A13E "jmp (d,PC,D1.w)", D1
+# ($a,A6) & $30 over 4: three bra.w at 04A0C8, then case 12 at 04A0D4; 04EEAC "jmp ($4,PC,D1.w)", D1 (A1) & $30 over
+# 4: three bra.w at 04EEB2, then case 12 at 04EEBE. (The other tables whose stubs code follows: that code is the
+# first case's, a branch's target too, or not code; or the index's mask is wider than the game's values, 045E76's)
+EXTRA_RECORDS = {game_profile.here(0x012B60): game_profile.here(0x012B68),
+                 game_profile.here(0x006C7A): game_profile.here(0x006C86),
+                 game_profile.here(0x04A668): game_profile.here(0x04A684),
+                 game_profile.here(0x04A0C8): game_profile.here(0x04A0D4),
+                 game_profile.here(0x04EEB2): game_profile.here(0x04EEBE)}
+
+
 @lru_cache(maxsize=None)
 def stub_addresses(base):
     """The addresses of the stubs of the table at 'base': its records, as far as they decode as jumps and stay before
@@ -484,6 +500,9 @@ def stub_addresses(base):
     # 04C352 (its records 6 bytes). The record after the last stub is that case's place)
     if stubs and limit is not None and len(stubs) >= 2 and stubs[-1] + (stubs[-1] - stubs[-2]) == limit:
         stubs += (limit,)
+    # (ESP Ra.De.: a table whose last case is the code after its stubs, which no stub goes to: EXTRA_RECORDS)
+    if base in EXTRA_RECORDS and EXTRA_RECORDS[base] not in stubs:
+        stubs += (EXTRA_RECORDS[base],)
     return stubs
 
 
@@ -562,6 +581,11 @@ CRASH_HANDLERS = set(SP_STORES)
 # 10. {the pea's address: (the code it runs into, where that code's rts goes)}
 PUSHED_RETURNS = {here(0x02DA3C): (here(0x02DA40), here(0x02DA98)),
                   here(0x02DBF0): (here(0x02DA40), here(0x02DBF8))}
+# ESP Ra.De. has a third (the program's only three "pea (d16,PC)"): 0033CE, for the third of the lists 003372 goes
+# through (A4 = 102598), as 00338E is for the second; its rts goes back to the list's loop at 0033D6. Without it the C
+# ended 003372 there, and the rest of its work (from 0033E2) was skipped: 200 cycles less in the attract mode's game
+# frame 1,015 (tools/cref, the first difference after the boot)
+PUSHED_RETURNS[game_profile.here(0x0033CE)] = (game_profile.here(0x0031B8), game_profile.here(0x0033D6))
 
 MAX_STACK_COPIES = 512   # blocks one function may get copied before the core's error stands (a loop that pushes would
                          # need copies without end)
