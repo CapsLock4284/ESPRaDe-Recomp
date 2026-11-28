@@ -65,8 +65,14 @@ The window port has DoDonPachi Recomp's window and video settings, sound, contro
 the EEPROM, save states, fast forward, free play, the high scores kept, replays, MAME's cheat files and the main and
 options menus. Not yet for ESP Ra.De. (`ports/sdl2/later.c`): the side panels, training, achievements, statistics,
 the hitbox, the port's own cheats and `--playtest`, the test mode's settings from the menus, and the music, effects
-and voices volumes. Controls: Z button A (the shot), X button B (the laser), C button C (the guard barrier), 1 start,
-5 coin, F2 the test switch; Esc the menu.
+and voices volumes. Controls: Z button A (the shot), X button B (the laser), C button C (the guard barrier), V
+autofire, 1 start, 5 coin, F2 the test switch; Esc the menu.
+
+Autofire, as MAME's (many players use it for this game rather than the test mode's own): while the autofire button
+is held (V, or Y on a gamepad), button A is pressed for AUTOFIRE ON frames, then let go for AUTOFIRE OFF frames, over
+and over: 1 on and 1 off is the fastest, 3 on and 2 off another favourite. Set on the CONTROLS page (or
+`autofire_on` / `autofire_off` under `[game]` in esprade.ini); it goes into the inputs as the board gets them, so
+replays have it.
 
 ## Licence
 

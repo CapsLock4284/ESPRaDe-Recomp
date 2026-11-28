@@ -34,11 +34,11 @@
  *      --list-cheats   lists the cheat file's cheats
  *
  *    Controls (the defaults: esprade.ini changes them): keys arrows, Z shot (button A), X laser (B), C guard (C),
- *          1 start,
+ *          V autofire (button A pressed and let go by itself while held: [game] autofire_on, autofire_off), 1 start,
  *          5 coin, F2 the service switch (held a moment in the attract mode: the test mode); player 2 R F D G, A S,
  *          2, 6.
  *          Gamepads (the first plugged in is player 1's, the second player 2's; the Xbox layout's names): d-pad or
- *          left stick move, A shot, B laser, X guard, Start start. Keys and gamepads work together.
+ *          left stick move, A shot, B laser, X guard, Y autofire, Start start. Keys and gamepads work together.
  *          F3 resets the game, F4 the test mode (the service switch held for you; at the title or in the attract
  *          mode, after the warning screen), F9 the FPS meter, F11 or Alt+Enter full screen, Escape or the gamepad's
  *          View button the options menu (QUIT TO DESKTOP there).
@@ -244,6 +244,39 @@ static void hotkeys(void)
 	}
 }
 
+/* the player holds 'action' on a key or gamepad button */
+static bool action_held(int player, int action)
+{
+	const Uint8 *const keys = SDL_GetKeyboardState(NULL);
+
+	for (int binding = 0; binding < BINDINGS_MAX; binding++)
+		if ((options.keys[player][action][binding] != SDL_SCANCODE_UNKNOWN
+				&& keys[options.keys[player][action][binding]])
+				|| pads_pressed(&pads[player], options.buttons[player][action][binding]))
+			return true;
+	return false;
+}
+
+/* The autofire button (settings.h's ACTION_AUTOFIRE, as MAME's autofire): while it is held, button A pressed for
+   autofire_on of the board's frames, then let go for autofire_off, over and over, from its first frame held. Many
+   ESP Ra.De. players set this rather than the test mode's own auto-fire. In the inputs as the board gets them, so
+   replays and the crash log have it as it was */
+static uint16_t autofire_inputs(int player)
+{
+	static unsigned phase[2];
+	const unsigned on = (unsigned)options.autofire_on, off = (unsigned)options.autofire_off;
+	bool pressed;
+
+	if (!action_held(player, ACTION_AUTOFIRE))
+	{
+		phase[player] = 0;
+		return 0;
+	}
+	pressed = phase[player] < on;
+	phase[player] = (phase[player] + 1u) % (on + off);
+	return pressed ? CAVE_BUTTON1 : 0;
+}
+
 /* what the player holds on their keys and gamepad: the board's input bits, 1 = held */
 static uint16_t held_inputs(int player)
 {
@@ -278,7 +311,7 @@ static void read_keys(void)
 		const uint16_t held = held_inputs(player);
 
 		ignored[player] &= held;    /* (let go: seen again) */
-		pressed[player] = (uint16_t)(held & ~ignored[player]);
+		pressed[player] = (uint16_t)((held & ~ignored[player]) | autofire_inputs(player));
 	}
 	if (service_held)
 	{

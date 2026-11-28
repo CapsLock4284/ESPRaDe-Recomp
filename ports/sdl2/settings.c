@@ -19,11 +19,12 @@
 
 const uint16_t settings_action_bits[ACTIONS] = {
 	CAVE_UP, CAVE_DOWN, CAVE_LEFT, CAVE_RIGHT,
-	CAVE_BUTTON1, CAVE_BUTTON2, CAVE_BUTTON3, CAVE_START, CAVE_COIN, CAVE_SERVICE
+	CAVE_BUTTON1, CAVE_BUTTON2, CAVE_BUTTON3, CAVE_START, CAVE_COIN, CAVE_SERVICE,
+	0    /* (the autofire: main.c presses button A for it) */
 };
 
 static const char *const action_names[ACTIONS] = {
-	"up", "down", "left", "right", "shot", "laser", "guard", "start", "coin", "service"
+	"up", "down", "left", "right", "shot", "laser", "guard", "start", "coin", "service", "autofire"
 };
 
 const char *const settings_scaling_names[VIDEO_SCALINGS] = { "fit", "integer", "stretch" };
@@ -44,7 +45,8 @@ static const char *const action_notes[ACTIONS] = {
 	"button C: the guard barrier",
 	"start",
 	"coin",
-	"the service switch: held a moment in the attract mode, the test mode"
+	"the service switch: held a moment in the attract mode, the test mode",
+	"autofire: while held, button A pressed autofire_on frames, let go autofire_off frames, over and over ([game])"
 };
 
 /* ---- the defaults ---- */
@@ -78,19 +80,22 @@ void settings_defaults(settings *s)
 {
 	static const SDL_Scancode keys[2][ACTIONS] = {
 		{ SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_Z, SDL_SCANCODE_X,
-		  SDL_SCANCODE_C, SDL_SCANCODE_1, SDL_SCANCODE_5, SDL_SCANCODE_F2 },
+		  SDL_SCANCODE_C, SDL_SCANCODE_1, SDL_SCANCODE_5, SDL_SCANCODE_F2, SDL_SCANCODE_V },
 		{ SDL_SCANCODE_R, SDL_SCANCODE_F, SDL_SCANCODE_D, SDL_SCANCODE_G, SDL_SCANCODE_A, SDL_SCANCODE_S,
-		  SDL_SCANCODE_Q, SDL_SCANCODE_2, SDL_SCANCODE_6, SDL_SCANCODE_UNKNOWN }
+		  SDL_SCANCODE_Q, SDL_SCANCODE_2, SDL_SCANCODE_6, SDL_SCANCODE_UNKNOWN, SDL_SCANCODE_W }
 	};
 	static const int buttons[ACTIONS] = {
 		SDL_CONTROLLER_BUTTON_DPAD_UP, SDL_CONTROLLER_BUTTON_DPAD_DOWN, SDL_CONTROLLER_BUTTON_DPAD_LEFT,
 		SDL_CONTROLLER_BUTTON_DPAD_RIGHT, SDL_CONTROLLER_BUTTON_A, SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_X,
-		SDL_CONTROLLER_BUTTON_START, SDL_CONTROLLER_BUTTON_INVALID, SDL_CONTROLLER_BUTTON_INVALID
+		SDL_CONTROLLER_BUTTON_START, SDL_CONTROLLER_BUTTON_INVALID, SDL_CONTROLLER_BUTTON_INVALID,
+		SDL_CONTROLLER_BUTTON_Y
 	};
 
 	memset(s, 0, sizeof(*s));
 	s->version = 0;
 	s->fast_forward_speed = 4;
+	s->autofire_on = 1;
+	s->autofire_off = 1;
 	s->skip_warning = true;
 	s->main_menu = true;
 	s->check_updates = true;
@@ -281,6 +286,10 @@ static bool take(settings *s, const char *section, const char *name, char *value
 		}
 		if (!SDL_strcasecmp(name, "fast_forward_speed"))
 			return parse_int(value, 2, 16, &s->fast_forward_speed);
+		if (!SDL_strcasecmp(name, "autofire_on"))
+			return parse_int(value, 1, 8, &s->autofire_on);
+		if (!SDL_strcasecmp(name, "autofire_off"))
+			return parse_int(value, 1, 8, &s->autofire_off);
 		if (!SDL_strcasecmp(name, "skip_warning"))
 			return parse_bool(value, &s->skip_warning);
 		if (!SDL_strcasecmp(name, "main_menu"))
@@ -598,6 +607,10 @@ const char *settings_save(const settings *s, const char *path)
 	fprintf(file, "version = %s\n", s->version == 1 ? "japan" : "world");
 	fputs("; while the fast forward key or button is held ([hotkeys]): the game's frames a frame, 2 to 16\n", file);
 	fprintf(file, "fast_forward_speed = %d\n", s->fast_forward_speed);
+	fputs("; the autofire button ([player1] autofire): button A pressed autofire_on frames, then let go autofire_off\n"
+		"; frames, over and over while it is held (1-8 each, as MAME's autofire; 1 and 1 the fastest)\n", file);
+	fprintf(file, "autofire_on = %d\n", s->autofire_on);
+	fprintf(file, "autofire_off = %d\n", s->autofire_off);
 	fputs("; true (the default): the WARNING screen the game shows as it starts (31 seconds) is run at once, unseen\n"
 		"; (the game runs every frame of it, as on the board); false: shown\n", file);
 	fprintf(file, "skip_warning = %s\n", bool_text(s->skip_warning));

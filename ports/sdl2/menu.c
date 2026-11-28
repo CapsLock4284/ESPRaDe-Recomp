@@ -85,6 +85,7 @@ enum
 	ITEM_VERSION,                 /* the main menu's version of the game: the World one or the Japanese one */
 	ITEM_FILTER_LAYERS,           /* the filter on each layer and the sprites apart (layer_filter.h) */
 	ITEM_MONITOR,                 /* the monitor the game is on (settings.monitor) */
+	ITEM_AUTOFIRE_ON, ITEM_AUTOFIRE_OFF,    /* the controls': the autofire button's frames on and off */
 	ITEM_FAST_FORWARD_KEY = 90,   /* the hotkeys (both players': [hotkeys]): fast forward, save state, load state */
 	ITEM_SAVE_STATE_KEY, ITEM_LOAD_STATE_KEY, ITEM_SLOT_PREVIOUS_KEY, ITEM_SLOT_NEXT_KEY,
 	ITEM_ACTION = 100,            /* + an action: a player's key and button for it */
@@ -104,11 +105,11 @@ static const char *const item_labels[] = {
 	"RETRY TRAINING", "TRAINING MENU", "REPLAYS", "WATCH", "DELETE", "YES, DELETE IT", "NO", "YES", "NO",
 	"STOP REPLAY", "HITBOX", "AURA", "ACHIEVEMENTS", "STATISTICS", "UPDATE", "YES, UPDATE", "NOT NOW",
 	"CHECK FOR UPDATES", "DIFFICULTY", "SOUND", "MUSIC", "EFFECTS", "VOICES", "SPEED", "BULLETS", "VERSION: WORLD",
-	"BY LAYER", "MONITOR"
+	"BY LAYER", "MONITOR", "AUTOFIRE ON", "AUTOFIRE OFF"
 };
 
 static const char *const action_labels[ACTIONS] = {
-	"UP", "DOWN", "LEFT", "RIGHT", "SHOT", "LASER", "GUARD", "START", "COIN", "SERVICE"
+	"UP", "DOWN", "LEFT", "RIGHT", "SHOT", "LASER", "GUARD", "START", "COIN", "SERVICE", "AUTOFIRE"
 };
 
 static menu_host host;
@@ -304,6 +305,8 @@ static void build_items(void)
 	{
 		for (int action = 0; action < ACTIONS; action++)
 			items[item_count++] = ITEM_ACTION + action;
+		items[item_count++] = ITEM_AUTOFIRE_ON;
+		items[item_count++] = ITEM_AUTOFIRE_OFF;
 		for (int item = ITEM_FAST_FORWARD_KEY; item <= ITEM_SLOT_NEXT_KEY; item++)
 			items[item_count++] = item;
 		items[item_count++] = ITEM_DEADZONE;
@@ -549,6 +552,14 @@ static void change(int item, int step, bool wrap)
 		host.apply_window();
 		break;
 	}
+	case ITEM_AUTOFIRE_ON:
+		in_use->autofire_on = file->autofire_on = wrap && in_use->autofire_on >= 8 ? 1
+			: clamp(in_use->autofire_on + step, 1, 8);
+		break;
+	case ITEM_AUTOFIRE_OFF:
+		in_use->autofire_off = file->autofire_off = wrap && in_use->autofire_off >= 8 ? 1
+			: clamp(in_use->autofire_off + step, 1, 8);
+		break;
 	case ITEM_DEADZONE:
 		in_use->stick_dead[player] = file->stick_dead[player] =
 			wrap && in_use->stick_dead[player] >= 95 ? 5 : clamp(in_use->stick_dead[player] + step * 5, 5, 95);
@@ -1509,6 +1520,14 @@ static void item_value(int item, char *out, size_t size)
 	case ITEM_DEADZONE:
 		snprintf(out, size, "%d%%", s->stick_dead[player]);
 		break;
+	case ITEM_AUTOFIRE_ON:
+	case ITEM_AUTOFIRE_OFF:
+	{
+		const int frames = item == ITEM_AUTOFIRE_ON ? s->autofire_on : s->autofire_off;
+
+		snprintf(out, size, "%d FRAME%s", frames, frames == 1 ? "" : "S");
+		break;
+	}
 	case ITEM_SCALING:
 		snprintf(out, size, "%s", settings_scaling_names[s->scaling]);
 		break;
@@ -1843,6 +1862,11 @@ static const char *item_help(int item)
 			"THE CONTROLS, THE STAGE'S ACHIEVEMENTS) AS BLUE GADGETS, SHARP AT YOUR SCREEN'S RESOLUTION.";
 	case ITEM_DEADZONE:
 		return "HOW FAR THE STICK MUST MOVE BEFORE IT COUNTS.";
+	case ITEM_AUTOFIRE_ON:
+		return "THE AUTOFIRE BUTTON (V, OR Y ON THE GAMEPAD): WHILE HELD, THE SHOT (BUTTON A) IS PRESSED FOR THIS MANY "
+			"FRAMES, THEN LET GO FOR AUTOFIRE OFF'S, OVER AND OVER, AS MAME'S AUTOFIRE. 1 ON, 1 OFF IS THE FASTEST.";
+	case ITEM_AUTOFIRE_OFF:
+		return "THE FRAMES THE AUTOFIRE BUTTON LETS THE SHOT GO BETWEEN PRESSES (AUTOFIRE ON'S). SAY 3 ON, 2 OFF.";
 	case ITEM_SAVE_STATE:
 		return "KEEPS THE GAME AS IT IS NOW IN THE CHOSEN SLOT, TO GO BACK TO (F5). NO HIGH SCORES FROM A GAME THAT "
 			"LOADS ONE.";

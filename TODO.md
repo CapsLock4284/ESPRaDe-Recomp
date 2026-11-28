@@ -66,8 +66,10 @@
         on Windows by the owner
   - [ ] the menus' sounds chosen by ear (ui_sound.c: the player select's cursor, a game's start, the continue's
         count down, a coin, and the SOUND page's examples: found by the voices the game starts, not listened to)
-  - [ ] the test mode's settings from the menus (DIFFICULTY, and whatever ESP Ra.De.'s auto-fire is): its EEPROM's
-        layout to find
+  - [x] autofire as MAME's (the owner: most players prefer it to the test mode's own): an AUTOFIRE button, button A
+        pressed AUTOFIRE ON frames and let go AUTOFIRE OFF frames while held (CONTROLS; [game] autofire_on/off)
+  - [ ] the test mode's settings from the menus (DIFFICULTY, the test mode's own auto-fire): its EEPROM's layout to
+        find
   - [ ] DoDonPachi Recomp's parts made for ESP Ra.De. (later.c holds them as nothing): the side panels (classic and
         gadgets), training, achievements, statistics, the hitbox, the port's own cheats, --playtest
   - [ ] the player's README for the release (ports/sdl2/release/README.txt is still DoDonPachi's), and

@@ -14,6 +14,9 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
   (`game_memory.h`): the window and its video settings, the sound, the controls (A shot, B laser, C guard barrier),
   the EEPROM, save states, fast forward, free play, the high scores kept, replays, MAME's cheat files, the main and
   options menus. Not yet: the side panels, training, achievements, statistics, the hitbox, playtest.
+- **Autofire, as MAME's**: an AUTOFIRE button (V, or Y on a gamepad) that presses button A for a number of frames,
+  then lets it go for a number, over and over while held (CONTROLS: AUTOFIRE ON, AUTOFIRE OFF, 1-8 frames each; 1
+  and 1 by default).
 - The check against MAME's 68000: `tools/cref` (`cref_timed`, built by `tools/cref/build.sh`) and
   `tests/slowdown_check` with `tests/slowdown_compare.py`, as DoDonPachi Recomp's; probes for finding a difference
   (IRQLOG, WRITELOG, PROBELOG, RAMLOG, SHOTS: pictures every N VBLANKs); INVINCIBLE=1 in both for the long runs.

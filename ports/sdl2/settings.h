@@ -26,6 +26,8 @@ enum
 {
 	ACTION_UP, ACTION_DOWN, ACTION_LEFT, ACTION_RIGHT,
 	ACTION_SHOT, ACTION_BOMB, ACTION_BUTTON3, ACTION_START, ACTION_COIN, ACTION_SERVICE,
+	ACTION_AUTOFIRE,            /* the port's own: button A pressed and let go by itself while held ([game] autofire_on,
+	                               autofire_off: MAME's autofire), no board input of its own */
 	ACTIONS
 };
 
@@ -84,6 +86,8 @@ typedef struct
 	bool arcade_timing;         /* the arcade's input latency exactly: the picture drawn when the vblank interrupt
 	                               returns (false, the default: a frame less, by the look-ahead: main.c) */
 	int fast_forward_speed;     /* 2-16 */
+	int autofire_on, autofire_off;    /* the autofire button's pattern: button A held this many frames, then let go
+	                                     this many (1-8 each; 1 and 1 by default: the fastest the game takes) */
 	bool c_button_full_auto;    /* the test mode's "C BUTTON FULL-AUTO" set in the EEPROM: button C the game's own
 	                               auto-fire */
 	bool slowdown;              /* the arcade's slowdown: a busy frame takes two (cave/program.h) */
