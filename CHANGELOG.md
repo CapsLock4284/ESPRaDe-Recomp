@@ -40,6 +40,9 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
   that still says `light` or `full` reads as 60% or 100%, the same look as before.
 
 ### Fixed
+- **A drawing tablet no longer moves the menus by itself** (DoDonPachi Recomp issue #6: a Wacom Bamboo Pad on Linux,
+  seen as a joystick): devices named as a tablet, pen or touchpad (Wacom, Huion, XP-Pen and the like) are left alone,
+  and on any joystick without a known layout an axis resting at one end isn't read as held.
 - Found by the check against MAME's 68000: a table call's "returns for its caller too" flag kept one function too far
   (045E5C's last 48 cycles lost every frame), the third "pea (d16,PC)" call (0033CE), the last cases of five jump
   tables (012B5C, 006C74, 04A65A, 04A078/04A13E, 04EEAC: sprites left undrawn), a boss's words pushed in a loop
