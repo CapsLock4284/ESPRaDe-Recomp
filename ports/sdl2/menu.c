@@ -534,6 +534,15 @@ static void change(int item, int step, bool wrap)
 		at = (at + (step < 0 ? 3 : 1)) % 4;
 		cave_board.eeprom.words[DIFFICULTY_WORD] =
 			(uint16_t)((cave_board.eeprom.words[DIFFICULTY_WORD] & ~0x0300u) | order[at] << 8);
+		{
+			/* (and its check: word 1 is the sum of words 4-9, a word; one that doesn't match sends the game to the
+			   test mode's settings at its reset (the owner, 04-12-2026). Word 0 is their bytes, 12) */
+			unsigned sum = 0;
+
+			for (int word = 4; word < 10; word++)
+				sum += cave_board.eeprom.words[word];
+			cave_board.eeprom.words[1] = (uint16_t)sum;
+		}
 		host.apply_auto_fire();    /* (the EEPROM saved now, as the auto-fire's change saves it; that bit as it was) */
 		return;    /* (not a setting of the file's) */
 	}

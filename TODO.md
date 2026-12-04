@@ -150,7 +150,8 @@ full, so no label or value may run into another.
   - [x] autofire as MAME's (the owner: most players prefer it to the test mode's own): an AUTOFIRE button, button A
         pressed AUTOFIRE ON frames and let go AUTOFIRE OFF frames while held (CONTROLS; [game] autofire_on/off)
   - [x] DIFFICULTY from the menus (04-12-2026): the EEPROM's word 4, bits 8-9, as DoDonPachi's (the game reads
-        words 4-9 into $1012A0 at its reset); the word's low byte has the test mode's other CONFIGURATION (bit 0
+        words 4-9 into $1012A0 at its reset; word 1 their sum, a word: kept with it, or the game goes to the test
+        mode's settings at each reset); the word's low byte has the test mode's other CONFIGURATION (bit 0
         DISCOUNT CONTINUE)
   - [ ] the test mode's A&B BUTTON FULL AUTO, EXTEND and HERO COUNTS from the menus, maybe (word 4: the extend bits
         10-11, the lives bits 12-13, CONTINUE OFF bit 15; the auto-fire's bit not found yet)
