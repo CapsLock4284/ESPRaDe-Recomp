@@ -56,6 +56,10 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
   that still says `light` or `full` reads as 60% or 100%, the same look as before.
 
 ### Fixed
+- **The music, effects and voices volumes** (SETTINGS > SOUND): ESP Ra.De.'s sounds told apart (the music by their
+  place in the samples, the voices by ear by the owner), so each has its own volume, as in DoDonPachi Recomp.
+- **DIFFICULTY** (GAME OPTIONS): the test mode's GAME DIFFICULTY (easy, normal, hard, very hard) set from the menu,
+  in the EEPROM as the test mode keeps it; it takes effect after a reset (F3) or a restart.
 - **FREE PLAY works** (GAME OPTIONS, on by default): it did nothing before, as ESP Ra.De.'s credits had not been
   found. Start with no credit now drops a coin in and presses Start for you, as in DoDonPachi Recomp (the SDK's
   `boards/esprade.c`).

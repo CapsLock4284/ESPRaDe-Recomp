@@ -64,8 +64,8 @@ contents in `esprade.dat` beside the program; it reads that from then on.
 The window port has DoDonPachi Recomp's window and video settings, sound, controls (keys and gamepads, remappable),
 the EEPROM, save states, fast forward, free play, the high scores kept, replays, MAME's cheat files and the main and
 options menus, and the side panels (below). Not yet for ESP Ra.De. (`ports/sdl2/later.c`): training,
-achievements, statistics, the hitbox, the port's own cheats and `--playtest`, the test mode's settings from the menus,
-and the music, effects and voices volumes. Controls: Z button A (the shot), X button B (the laser), C button C (the
+achievements, statistics, the hitbox, the port's own cheats and `--playtest`, and the test mode's settings other than
+the difficulty (GAME OPTIONS > DIFFICULTY). Controls: Z button A (the shot), X button B (the laser), C button C (the
 guard barrier), V autofire, 1 start, 5 coin, F2 the test switch; Esc the menu.
 
 The side panels (SETTINGS > GRAPHICS > SIDE PANELS: CLASSIC, GADGETS or OFF), on a screen wider than the game, read

@@ -219,9 +219,9 @@ static void build_items(void)
 	}
 	else if (page == PAGE_SOUND)
 	{
-		/* (ESP Ra.De.: the volume alone for now; MUSIC, EFFECTS and VOICES when the board's description groups its
-		   sounds, as DoDonPachi's does: TODO.md) */
-		static const int sound_items[] = { ITEM_VOLUME, ITEM_BACK };
+		/* (MUSIC, EFFECTS and VOICES: the board's description groups ESP Ra.De.'s sounds, 04-12-2026) */
+		static const int sound_items[] = { ITEM_VOLUME, ITEM_MUSIC_VOLUME, ITEM_EFFECTS_VOLUME, ITEM_VOICES_VOLUME,
+			ITEM_BACK };
 
 		add_items(sound_items, sizeof(sound_items) / sizeof(sound_items[0]));
 	}
@@ -321,9 +321,9 @@ static void build_items(void)
 	}
 	else if (page == PAGE_GAME)
 	{
-		/* (ESP Ra.De.: no DIFFICULTY or C BUTTON AUTO FIRE yet, its EEPROM laid out its own way (the test mode sets
-		   them); no HITBOX, AURA or BULLETS yet: later.c) */
-		static const int game_items[] = { ITEM_TIMING, ITEM_FREE_PLAY, ITEM_HIGH_SCORES, ITEM_SKIP_WARNING,
+		/* (ESP Ra.De.: no C BUTTON AUTO FIRE (its test mode's A&B BUTTON FULL AUTO instead); no HITBOX, AURA or BULLETS
+		   yet: later.c) */
+		static const int game_items[] = { ITEM_DIFFICULTY, ITEM_TIMING, ITEM_FREE_PLAY, ITEM_HIGH_SCORES, ITEM_SKIP_WARNING,
 			ITEM_FRONT_AT_START, ITEM_CHECK_UPDATES, ITEM_SLOWDOWN, ITEM_FAST_SPEED, ITEM_TEST_MODE, ITEM_CHEATS,
 			ITEM_BACK };
 
@@ -521,9 +521,10 @@ static void change(int item, int step, bool wrap)
 		break;
 	case ITEM_DIFFICULTY:
 	{
-		/* the test mode's GAME DIFFICULTY: EEPROM word 4, bits 8-9 (0 NORMAL, 1 EASY, 2 HARD, 3 VERY HARD), read by
-		   the game at its reset (each stage's base rank, $101968, from its table at 005092); in the order the menu
-		   goes through them: easy, normal, hard, very hard. The EEPROM: kept in its file by main.c */
+		/* the test mode's GAME DIFFICULTY: EEPROM word 4, bits 8-9 (0 NORMAL, 1 EASY, 2 HARD, 3 VERY HARD), as
+		   DoDonPachi's: the game reads words 4-9 into $1012A0 at its reset, and the difficulty from there ($10125A's
+		   low bits: the title's RANK: NORMAL ...); in the order the menu goes through them: easy, normal, hard, very
+		   hard. The EEPROM: kept in its file by main.c */
 		static const unsigned order[4] = { 1u, 0u, 2u, 3u };
 		const unsigned now = cave_board.eeprom.words[DIFFICULTY_WORD] >> 8 & 3u;
 		int at = 0;
@@ -2619,8 +2620,8 @@ void menu_draw(const uint32_t *game, uint32_t *out)
 		}
 		if (page == PAGE_GAME)
 		{
-			/* (what the entries need: the difficulty and the auto-fire are read by the game as it starts) */
-			static const char *const note[2] = { "DIFFICULTY, AUTO FIRE:", "ON F3 RESET OR RESTART" };
+			/* (what the entry needs: the difficulty is read by the game as it starts) */
+			static const char *const note[2] = { "DIFFICULTY:", "ON F3 RESET OR RESTART" };
 
 			for (int line = 0; line < 2; line++)
 				put_text_y(out, (COLUMNS - (int)strlen(note[line])) / 2, y + 6 + line * 10, note[line], GOLD);

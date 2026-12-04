@@ -130,8 +130,11 @@ full, so no label or value may run into another.
   - [ ] 0475DE (lost_stack in the C: "move (A7)+, SR; movem.l (A7)+" then rts): not yet looked at; never reached so far
   - [ ] (a nit) the sound chip's register writes: MAME's word has the register's high byte the program had in D0
         (3f09), the port's 0009; the YMZ280B reads only the low byte
-- [ ] The sound (the YMZ280B, as DoDonPachi's): heard; its music and voices grouped (the board description's
-      cave_sound_desc: then the SOUND page's MUSIC, EFFECTS and VOICES back, hidden for now)
+- [x] The sound (the YMZ280B, as DoDonPachi's): heard; its music and voices grouped (04-12-2026: the program's
+      table of 86 sounds at $65FDC; #0-#11 the music, #56-#85 the voices, told apart by ear by the owner from the
+      76 a test run played; the board description's cave_sound_desc), the SOUND page's MUSIC, EFFECTS and VOICES back
+  - [ ] the 10 sounds no test run played (#17, #27, #40, #44, #45 effects by their place; #62, #65, #67, #70, #81
+        voices by theirs): heard, to be sure
 - [ ] The window port, from DoDonPachi Recomp's (with the SDK's port kit):
   - [x] the game's memory found (28-11-2026, `ports/sdl2/game_memory.h`: from the boot's code and the test runs' work
         RAM): the mode, the between-games flag, the stage and loop, the characters, the scores, lives, the high score
@@ -146,8 +149,11 @@ full, so no label or value may run into another.
         count down, a coin, and the SOUND page's examples: found by the voices the game starts, not listened to)
   - [x] autofire as MAME's (the owner: most players prefer it to the test mode's own): an AUTOFIRE button, button A
         pressed AUTOFIRE ON frames and let go AUTOFIRE OFF frames while held (CONTROLS; [game] autofire_on/off)
-  - [ ] the test mode's settings from the menus (DIFFICULTY, the test mode's own auto-fire): its EEPROM's layout to
-        find
+  - [x] DIFFICULTY from the menus (04-12-2026): the EEPROM's word 4, bits 8-9, as DoDonPachi's (the game reads
+        words 4-9 into $1012A0 at its reset); the word's low byte has the test mode's other CONFIGURATION (bit 0
+        DISCOUNT CONTINUE)
+  - [ ] the test mode's A&B BUTTON FULL AUTO, EXTEND and HERO COUNTS from the menus, maybe (word 4: the extend bits
+        10-11, the lives bits 12-13, CONTINUE OFF bit 15; the auto-fire's bit not found yet)
   - [x] the side panels, classic and gadgets (04-12-2026, the design agreed with the owner: ESPER, CUBES,
         MULTIPLIER, BOARD; SCORE with the all clear bonus, SCORE GRAPH, STAGES, LAST SCORED, INPUT). The memory found
         in the program (game_memory.h) and checked against the HUD in the test player's pictures
