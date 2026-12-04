@@ -56,6 +56,9 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
   that still says `light` or `full` reads as 60% or 100%, the same look as before.
 
 ### Fixed
+- **FREE PLAY works** (GAME OPTIONS, on by default): it did nothing before, as ESP Ra.De.'s credits had not been
+  found. Start with no credit now drops a coin in and presses Start for you, as in DoDonPachi Recomp (the SDK's
+  `boards/esprade.c`).
 - **A drawing tablet no longer moves the menus by itself** (DoDonPachi Recomp issue #6: a Wacom Bamboo Pad on Linux,
   seen as a joystick): devices named as a tablet, pen or touchpad (Wacom, Huion, XP-Pen and the like) are left alone,
   and on any joystick without a known layout an axis resting at one end isn't read as held.
