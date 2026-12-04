@@ -158,7 +158,9 @@ full, so no label or value may run into another.
     - [x] the cubes counter seen counting in a real game (the owner's replay, 04-12-2026: 0 to 186, matching the
           HUD's box; a quarter taken at each life lost, 186 to 140 to 105), and the multiplier's most X16 at full
           power (the HUD's 15)
-    - [ ] the mark reached (200): its rise to 300 and the INTO THE BARRIER state, not seen yet
+    - [x] the mark reached (the owner's second replay, 04-12-2026): at 200 the mark goes to 300 and the whole counter
+          runs down into the barrier, one cube every 2 frames (200 to 0 in about 7 seconds), the barrier's energy
+          rising as it goes; the panels' INTO THE BARRIER shown all through it
   - [ ] DoDonPachi Recomp's parts made for ESP Ra.De. (later.c holds them as nothing): training, achievements,
         statistics, the hitbox, the port's own cheats, --playtest
   - [ ] the player's README for the release (ports/sdl2/release/README.txt is still DoDonPachi's), and
