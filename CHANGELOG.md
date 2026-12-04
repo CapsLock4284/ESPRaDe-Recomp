@@ -4,6 +4,10 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
 
 ## Unreleased
 
+Nothing yet.
+
+## v0.1.1 (2026-12-04)
+
 ### Fixed
 - **Hitches**: now and then a frame took up to a third of a second (seen in the FPS log, and on screen). The
   look-ahead picture saved and freed the game's state every frame; the SDK now keeps that memory for the next one
