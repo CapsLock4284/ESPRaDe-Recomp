@@ -74,6 +74,14 @@ and over: 1 on and 1 off is the fastest, 3 on and 2 off another favourite. Set o
 `autofire_on` / `autofire_off` under `[game]` in esprade.ini); it goes into the inputs as the board gets them, so
 replays have it.
 
+## Hands-off testing
+
+`tests/soak.sh` (WSL or Linux, with SDL2's development files) builds the test tools with AddressSanitizer and UBSan,
+so a bad read or write stops a run at its line even where the game would have gone on, then runs them: every options
+menu entry pressed left and right, two entries changing the same setting failing (`tests/menu_check`), and the game
+played through, its slowdown frame by frame against its last run (`tests/slowdown_check`). A PASS, FAIL or SKIP line
+a check at the end; logs in `tests/bin/soak/logs`. The commands: `tests/SOAK.md`.
+
 ## Licence
 
 BSD-3-Clause: see `LICENSE`. ESP Ra.De. is Cave's; this project contains none of its data.

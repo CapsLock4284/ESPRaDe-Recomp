@@ -14,6 +14,9 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
   (`game_memory.h`): the window and its video settings, the sound, the controls (A shot, B laser, C guard barrier),
   the EEPROM, save states, fast forward, free play, the high scores kept, replays, MAME's cheat files, the main and
   options menus. Not yet: the side panels, training, achievements, statistics, the hitbox, playtest.
+- **Hands-off testing** (for the project; as DoDonPachi Recomp's): `tests/soak.sh` builds the test tools with
+  AddressSanitizer and UBSan and runs the options menu (each entry changing its own setting only) and the slowdown
+  against its last run, a PASS or FAIL line for each.
 - **Save states with names** (as DoDonPachi Recomp's, its issue #7): 100 slots. OPTIONS > STATE SLOT (A) lists
   them, each with a name made from the game (its stage and character), left and right jumping 15 slots, and for
   each SAVE HERE, LOAD, RENAME (typed with the keys, or letter by letter with the gamepad) and DELETE; F5 / F8 and
