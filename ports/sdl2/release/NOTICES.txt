@@ -1,11 +1,11 @@
 Notices for this program and the parts it is made from
 ======================================================
 
-The program (ddonpach.exe)
+The program (esprade.exe)
   The game's program, rebuilt as C from the arcade program, on Cave68kSDK, a
   model of Cave's 68000 arcade board (https://github.com/CapsLock4284/Cave68kSDK).
   The project's own code is under the BSD 3-Clause license. The game itself (its
-  program, graphics, sound and data) is (c) 1997 Cave / Atlus and is not part of
+  program, graphics, sound and data) is (c) 1998 Cave / Atlus and is not part of
   this package: the player supplies the ROM set.
 
 Parts made after MAME (BSD 3-Clause)

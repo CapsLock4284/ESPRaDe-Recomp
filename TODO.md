@@ -170,6 +170,6 @@ full, so no label or value may run into another.
           rising as it goes; the panels' INTO THE BARRIER shown all through it
   - [ ] DoDonPachi Recomp's parts made for ESP Ra.De. (later.c holds them as nothing): training, achievements,
         statistics, the hitbox, the port's own cheats, --playtest
-  - [ ] the player's README for the release (ports/sdl2/release/README.txt is still DoDonPachi's), and
-        tools/make_release.ps1 / .sh
+  - [x] the player's README for the release (ports/sdl2/release/README.txt: ESP Ra.De.'s controls, features and
+        files), and tools/make_release.ps1 / .sh (ESPRaDe-<version>-win64.zip, -linux-x64.tar.gz), 04-12-2026
 - [ ] The Japanese versions

@@ -49,6 +49,10 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
 - The check against MAME's 68000: `tools/cref` (`cref_timed`, built by `tools/cref/build.sh`) and
   `tests/slowdown_check` with `tests/slowdown_compare.py`, as DoDonPachi Recomp's; probes for finding a difference
   (IRQLOG, WRITELOG, PROBELOG, RAMLOG, SHOTS: pictures every N VBLANKs); INVINCIBLE=1 in both for the long runs.
+- **Release packages** (for the project): `tools/make_release.ps1` and `tools/make_release.sh` make
+  `ESPRaDe-<version>-win64.zip` and `-linux-x64.tar.gz` from a Release build, as DoDonPachi Recomp's (an allow list
+  of files, checked for no ROM, game data, saves or settings), with the player's README.txt for ESP Ra.De.
+- **The side panels on by default** (CLASSIC), as in DoDonPachi Recomp.
 
 ### Changed
 - **CRT as a percentage**: SETTINGS > GRAPHICS > CRT is OFF or 10% to 100% in steps of 10 (it was OFF, LIGHT

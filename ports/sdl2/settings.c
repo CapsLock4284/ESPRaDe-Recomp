@@ -144,7 +144,7 @@ void settings_defaults(settings *s)
 	s->vsync = false;
 	s->renderer = 0;
 	s->show_fps = false;
-	s->side_panels = PANELS_OFF;    /* (ESP Ra.De.: not yet made, later.c) */
+	s->side_panels = PANELS_CLASSIC;
 	s->rotate = ROTATE_NONE;
 	s->training_power = 5;    /* (ON PACE) */
 	s->training_retry = true;
@@ -409,7 +409,7 @@ static bool take(settings *s, const char *section, const char *name, char *value
 				return true;
 			if (!parse_bool(value, &on))
 			{
-				s->side_panels = PANELS_OFF;    /* (ESP Ra.De.: not yet made, later.c) */
+				s->side_panels = PANELS_CLASSIC;
 				return false;
 			}
 			s->side_panels = on ? PANELS_CLASSIC : PANELS_OFF;
