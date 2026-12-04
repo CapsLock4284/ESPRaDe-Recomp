@@ -155,8 +155,10 @@ full, so no label or value may run into another.
           RAM (searched against 47 pictures); worked out from the bubbles' objects, maybe. The panels show the
           multiplier's most instead
     - [ ] the sub weapon (the record's +$22 level, +$1F power-ups): what it is in the game, to name it (SUB for now)
-    - [ ] the cubes counter seen counting in a real game (the test player takes none: the counter stays 0), and the
-          mark's rise and the INTO THE BARRIER state
+    - [x] the cubes counter seen counting in a real game (the owner's replay, 04-12-2026: 0 to 186, matching the
+          HUD's box; a quarter taken at each life lost, 186 to 140 to 105), and the multiplier's most X16 at full
+          power (the HUD's 15)
+    - [ ] the mark reached (200): its rise to 300 and the INTO THE BARRIER state, not seen yet
   - [ ] DoDonPachi Recomp's parts made for ESP Ra.De. (later.c holds them as nothing): training, achievements,
         statistics, the hitbox, the port's own cheats, --playtest
   - [ ] the player's README for the release (ports/sdl2/release/README.txt is still DoDonPachi's), and
