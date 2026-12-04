@@ -6,16 +6,43 @@ Cave's 68000 board. It is the third game of the family, after
 [DonPachi Recomp](https://github.com/CapsLock4284/DonPachi-Recomp) and
 [DoDonPachi Recomp](https://github.com/CapsLock4284/DoDonPachi-Recomp), and uses the same tools.
 
-**Status: early.** The whole program translates to C (1,844 routines) and runs on Cave68kSDK headless: it boots
-through the warning, the score ranking and the title to the player select. Checked against MAME's 68000 frame by
-frame (`tools/cref`, `tests/slowdown_check`), slowdown included: 300,000 VBLANKs (83 minutes: the first loop to its
-end and the second into its 5th stage) the same at every frame. A first window port (DoDonPachi Recomp's, cut to
-what is known of ESP Ra.De.'s memory so far). Not yet checked against the real MAME, and no sound checks. See
-`TODO.md` for the plan.
+**Status: early, playable.** The whole program translates to C (1,844 routines), builds on Cave68kSDK and plays
+in a window with its sound, and it runs exactly as the original does on MAME's 68000 core, slowdown and all
+(checked frame by frame: 300,000 VBLANKs kept from harm, the first loop to its end and the second into its 5th
+stage, and 120,000 each losing lives and continuing, and with two players). The window port is DoDonPachi Recomp's:
+its options menu (Escape, or the gamepad's View button), a main menu with replays, high scores kept, free play, the
+arcade's difficulty from the menu, and side panels made for ESP Ra.De. (the esper's power and barrier, the cubes,
+the score multiplier; see `TODO.md` for what is still to come: training, achievements, statistics).
 
-You need your own ROM set: MAME's `esprade` (World, 1998 4/22 International Ver.) or one of its Japanese clones
-`espradej` (1998 4/21) and `espradejo` (1998 4/14). No ROMs, and nothing extracted from them, are part of this
-repository.
+You need your own ROM set: MAME's `esprade` (World, 1998 4/22 International Ver.). No ROMs, and nothing extracted
+from them, are part of this repository.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/gadgets_stage1.png" width="49%" alt="Stage 1 with the gadget side panels: the esper, cubes, multiplier and board speed on the left; score, score graph, stages against their bests, last scored and input on the right">
+  <img src="docs/screenshots/gadgets_boss.png" width="49%" alt="Stage 1's boss with the gadget side panels">
+</p>
+<p align="center">
+  <img src="docs/screenshots/classic.png" width="49%" alt="Stage 1 with the classic side panels: the cubes counter filling, the board slowing down">
+</p>
+
+## Download and play
+
+1. Get the latest release from [**Releases**](https://github.com/CapsLock4284/ESPRaDe-Recomp/releases/latest):
+   `ESPRaDe-x.y.z-win64.zip` for Windows, `ESPRaDe-x.y.z-linux-x64.tar.gz` for Linux.
+2. **Windows:** unzip it somewhere you can write to (not inside *Program Files*) and run `esprade.exe`.
+   Windows may show *"Windows protected your PC"* because the program isn't signed: click **More info → Run anyway**.<br>
+   **Linux:** unpack it (`tar xzf ESPRaDe-x.y.z-linux-x64.tar.gz`) and run `./esprade`. It uses the system's SDL2
+   (`sudo apt install libsdl2-2.0-0` on Debian/Ubuntu, `libsdl2-compat` on Ubuntu 25.10 and later, `dnf install SDL2`
+   on Fedora, `pacman -S sdl2` on Arch, if it isn't there already).
+3. On the first run a window asks for the ROM set: drag `esprade.zip` onto it. The game extracts what it needs once
+   (`esprade.dat`, beside the program); after that the .zip isn't needed. From then on the game offers each new
+   version itself (UPDATE TO V... on the main menu).
+
+The release's `README.txt` has the controls, hotkeys and the list of files the game keeps. What's new in each
+version: [CHANGELOG.md](CHANGELOG.md). Making a release: `tools/make_release.ps1` (Windows) and
+`tools/make_release.sh` (Linux, or WSL), after a Release build; the changelog's section for the version first.
 
 ## Project layout
 
@@ -25,7 +52,8 @@ repository.
 | `tools/core/` | arcade-decomp (submodule): the translator |
 | `tools/` | this game's profile for the translator (`game_profile.py`), its ROM set reader (`esprade_rom.py`), `decompile.py` |
 | `tools/cref/` | `cref_timed`: the original program on MAME's 68000 core, for the frame-by-frame check (`build.sh`) |
-| `tests/` | headless tools: `boot`, `sprite_sheet`, `slowdown_check` (+ `slowdown_compare.py`), built by `build.sh` |
+| `tests/` | headless tools: `boot`, `sprite_sheet`, `slowdown_check` (+ `slowdown_compare.py`), `menu_check`, `panels_shot`, built by `build.sh`; `soak.sh` |
+| `docs/screenshots/` | the README's pictures |
 | `ports/sdl2/` | the game in a window (SDL2), from DoDonPachi Recomp's port |
 | `symbols.txt` | names for the program's routines and variables (addresses and names only) |
 
