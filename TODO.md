@@ -47,7 +47,13 @@ full, so no label or value may run into another.
       letter by letter (up / down, the font's characters), 20 at most, kept when saved over; a training game's
       options have SAVE / LOAD STATE and STATE SLOT, a state saved in training loading as a training game with its
       own place (refcounted kept_place). The menu's pages checked headless (pictures). To try in the game
-- [ ] The same save states in DonPachi Recomp and ESP Ra.De. Recomp, once tried in DoDonPachi
+- [x] **The same save states in DonPachi Recomp and ESP Ra.De. Recomp** (03-12-2026): 100 named slots, the list
+      (left / right 15), SAVE HERE / LOAD / RENAME / DELETE, in each. DonPachi's in training too, with its panels'
+      run kept with each state (it already was); its training's place no longer taken into the chosen slot (a
+      refcounted kept_place with its setup, for the attempts' replays), a miss back to the last state saved or
+      loaded in it (F5 in training, as before) or the place; a training state loaded after its training goes on as
+      it. ESP Ra.De. without training or panels (not made yet). The menus' pages checked headless (pictures); to
+      try in the games
 - [ ] **Hands-off testing** (the owner, 02-12-2026; found by two bugs that night: DoDonPachi's HQ music crashed at the
       stage 2 song's first loop, and its MUSIC and EFFECTS volume changed HQ MUSIC instead): `tests/soak.sh`, one
       script run in WSL before a commit or overnight, PASS or FAIL a line at its end. (1) The tools built with

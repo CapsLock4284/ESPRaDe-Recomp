@@ -14,6 +14,10 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
   (`game_memory.h`): the window and its video settings, the sound, the controls (A shot, B laser, C guard barrier),
   the EEPROM, save states, fast forward, free play, the high scores kept, replays, MAME's cheat files, the main and
   options menus. Not yet: the side panels, training, achievements, statistics, the hitbox, playtest.
+- **Save states with names** (as DoDonPachi Recomp's, its issue #7): 100 slots. OPTIONS > STATE SLOT (A) lists
+  them, each with a name made from the game (its stage and character), left and right jumping 15 slots, and for
+  each SAVE HERE, LOAD, RENAME (typed with the keys, or letter by letter with the gamepad) and DELETE; F5 / F8 and
+  F6 / F7 as before. Kept until the game closes.
 - **The last direction pressed wins**: left and right held together (or up and down), the one pressed last moves
   you, and the other again once it is let go, as a keyboard player expects (it used to stop the ship, as the
   arcade's wiring does). On by default; CONTROLS > OPPOSITE DIRS (LAST WINS or BOTH), or `last_direction_wins` in

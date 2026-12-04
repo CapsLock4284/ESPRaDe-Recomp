@@ -43,8 +43,8 @@
  *          mode, after the warning screen), F9 the FPS meter, F11 or Alt+Enter full screen, Escape or the gamepad's
  *          View button the options menu (QUIT TO DESKTOP there).
  *    Fast forward: held, LB on the gamepad or Tab ([hotkeys] fast_forward; [game] fast_forward_speed, 4 by default).
- *    Save states: F5 keeps the game as it is now, F8 goes back to it, in the chosen slot of 5 (F6 / F7), in memory
- *          until the program closes.
+ *    Save states: F5 keeps the game as it is now, F8 goes back to it, in the chosen slot of 100 (F6 / F7; the
+ *          options' STATE SLOT lists them, to name or delete), in memory until the program closes.
  *    The picture: each frame shown as the board shows it, as its VBLANK comes (the look-ahead: look_ahead); [game]
  *    arcade_timing true draws it as the game's vblank interrupt returns, a frame later (as MAME).
  *    Free play ([game] free_play, on by default): Start drops in the coins a game needs (cave/free_play.h).
@@ -1291,35 +1291,110 @@ static const uint32_t *with_meter(const uint32_t *pixels)
 
 /* ---- the save states (cave/program.h): STATE_SLOTS of them, in memory, until the program closes ---- */
 
-static program_state *slot_states[STATE_SLOTS];
+static struct
+{
+	program_state *state;
+	char name[STATE_NAME_MAX + 1];
+	char made[STATE_NAME_MAX + 1];  /* the name made from the game (the name again when the player's is cleared) */
+	bool named;                     /* the player's own name (kept when the slot is saved over), not the one made */
+	char detail[4][32];             /* what it holds, for the menu: the character, the stage, the score, when */
+} slots[STATE_SLOTS];
 static int state_slot;             /* the slot save and load use */
+
+static void slot_clear(int slot)
+{
+	program_state_free(slots[slot].state);
+	memset(&slots[slot], 0, sizeof(slots[slot]));
+}
+
+/* a score as the game shows it (its BCD long, then a 0), with commas */
+static void score_with_commas(uint32_t value, char *out, size_t size)
+{
+	char digits[16], grouped[24];
+	int length = snprintf(digits, sizeof(digits), "%lu0", (unsigned long)value), put = 0;
+
+	if (value == 0u)
+		length = snprintf(digits, sizeof(digits), "0");
+	for (int at = 0; at < length; at++)
+	{
+		grouped[put++] = digits[at];
+		if ((length - 1 - at) % 3 == 0 && at < length - 1)
+			grouped[put++] = ',';
+	}
+	grouped[put] = '\0';
+	snprintf(out, size, "%s", grouped);
+}
+
+/* the slot's name made from the game as it is (its stage and character), and its lines for the menu */
+static void slot_describe(int slot)
+{
+	static const char *const characters[3] = { "YUSUKE", "J-B 5TH", "IRORI" };
+	const unsigned mode = gm_word(GM_MODE), stage = gm_word(GM_STAGE), loop = gm_word(GM_LOOP);
+	const char *const character = characters[gm_word(GM_CHARACTER_1) % 3u];
+	const bool playing = mode == GM_MODE_PLAY || mode == GM_MODE_CONTINUE;
+	char where[16], score[24];
+	const time_t now = time(NULL);
+	const struct tm *const local = localtime(&now);
+
+	if (!playing)
+		snprintf(where, sizeof(where), "NO GAME");
+	else if (stage < 6u && loop >= 1u && loop <= 2u)
+		snprintf(where, sizeof(where), "%u-%u", loop, stage + 1u);
+	else
+		snprintf(where, sizeof(where), "ALL");    /* (the ending) */
+	score_with_commas(gm_bcd(GM_SCORE_1), score, sizeof(score));
+	if (playing)
+		snprintf(slots[slot].name, sizeof(slots[slot].name), "%s %s", where, character);
+	else
+		snprintf(slots[slot].name, sizeof(slots[slot].name), "NO GAME");
+	snprintf(slots[slot].made, sizeof(slots[slot].made), "%s", slots[slot].name);
+	slots[slot].named = false;
+	snprintf(slots[slot].detail[0], sizeof(slots[slot].detail[0]), "%s", playing ? character : "");
+	snprintf(slots[slot].detail[1], sizeof(slots[slot].detail[1]), playing ? "STAGE %s" : "%s", where);
+	snprintf(slots[slot].detail[2], sizeof(slots[slot].detail[2]), "SCORE %s", score);
+	if (local)
+		snprintf(slots[slot].detail[3], sizeof(slots[slot].detail[3]), "SAVED %02d:%02d", local->tm_hour,
+			local->tm_min);
+	else
+		slots[slot].detail[3][0] = '\0';
+}
 
 static void state_action(bool save)
 {
-	char text[32];
+	char text[48];
 
 	if (save)
 	{
 		program_state *const state = program_state_save();
+		char name[STATE_NAME_MAX + 1];
+		const bool named = slots[state_slot].named;
 
 		if (!state)
 		{
 			menu_notice("NO MEMORY FOR A SAVE STATE");
 			return;
 		}
-		program_state_free(slot_states[state_slot]);
-		slot_states[state_slot] = state;
+		snprintf(name, sizeof(name), "%s", slots[state_slot].name);
+		slot_clear(state_slot);
+		slots[state_slot].state = state;
+		slot_describe(state_slot);
+		if (named)
+		{
+			/* (the player's name kept: saved over, it is still theirs) */
+			snprintf(slots[state_slot].name, sizeof(slots[state_slot].name), "%s", name);
+			slots[state_slot].named = true;
+		}
 		snprintf(text, sizeof(text), "STATE SAVED (SLOT %d)", state_slot + 1);
 		menu_notice(text);
 		return;
 	}
-	if (!slot_states[state_slot])
+	if (!slots[state_slot].state)
 	{
 		snprintf(text, sizeof(text), "SLOT %d IS EMPTY", state_slot + 1);
 		menu_notice(text);
 		return;
 	}
-	program_state_load(slot_states[state_slot]);
+	program_state_load(slots[state_slot].state);
 	free_play_reset();
 	hiscore_state_loaded();    /* (the file's table back: no high score from this game) */
 	crash_log_not_replayable("a save state was put back");
@@ -1333,13 +1408,14 @@ static void state_action(bool save)
 	menu_notice(text);
 }
 
-/* F6 / F7: the slot before or after, told on the screen */
+/* F6 / F7: the slot before or after, told on the screen (its name, or EMPTY) */
 static void state_slot_hotkey(int step)
 {
-	char text[32];
+	char text[48];
 
 	state_slot = ((state_slot + step) % STATE_SLOTS + STATE_SLOTS) % STATE_SLOTS;
-	snprintf(text, sizeof(text), "STATE SLOT %d%s", state_slot + 1, slot_states[state_slot] ? "" : " (EMPTY)");
+	snprintf(text, sizeof(text), "SLOT %d: %s", state_slot + 1, slots[state_slot].state ? slots[state_slot].name
+		: "EMPTY");
 	menu_notice(text);
 }
 
@@ -1548,10 +1624,7 @@ static bool switch_version(int version)
 	eeprom_open(options.eeprom[0] ? options.eeprom : NULL);
 	hiscores_open();
 	for (int slot = 0; slot < STATE_SLOTS; slot++)
-	{
-		program_state_free(slot_states[slot]);
-		slot_states[slot] = NULL;
-	}
+		slot_clear(slot);
 	program_state_free(training_state);
 	training_state = NULL;
 	for (int index = 0; index < TRAINING_KEPT; index++)
@@ -1736,7 +1809,41 @@ static int menu_state_slot(int step)
 
 static bool menu_state_used(int slot)
 {
-	return slot_states[slot] != NULL;
+	return slot >= 0 && slot < STATE_SLOTS && slots[slot].state != NULL;
+}
+
+static const char *menu_state_name(int slot)
+{
+	return menu_state_used(slot) ? slots[slot].name : "";
+}
+
+static const char *menu_state_detail(int slot, int line)
+{
+	return menu_state_used(slot) && line >= 0 && line < 4 && slots[slot].detail[line][0] ? slots[slot].detail[line]
+		: NULL;
+}
+
+static void menu_state_rename(int slot, const char *name)
+{
+	if (!menu_state_used(slot))
+		return;
+	if (name[0])
+	{
+		snprintf(slots[slot].name, sizeof(slots[slot].name), "%s", name);
+		slots[slot].named = true;
+	}
+	else
+	{
+		/* (no name: the one made from the game again) */
+		snprintf(slots[slot].name, sizeof(slots[slot].name), "%s", slots[slot].made);
+		slots[slot].named = false;
+	}
+}
+
+static void menu_state_delete(int slot)
+{
+	if (slot >= 0 && slot < STATE_SLOTS)
+		slot_clear(slot);
 }
 
 #define CHEATS_MAX 16
@@ -2024,6 +2131,10 @@ int main(int argc, char **argv)
 		menu.state = state_action;
 		menu.state_slot = menu_state_slot;
 		menu.state_used = menu_state_used;
+		menu.state_name = menu_state_name;
+		menu.state_detail = menu_state_detail;
+		menu.state_rename = menu_state_rename;
+		menu.state_delete = menu_state_delete;
 		menu.main_menu = menu_main_menu;
 		menu.training = menu_training;
 		menu.in_training = menu_in_training;
@@ -2274,7 +2385,7 @@ pace:
 	crash_log_finish();
 	eeprom_keep(true);
 	for (int slot = 0; slot < STATE_SLOTS; slot++)
-		program_state_free(slot_states[slot]);
+		slot_clear(slot);
 	for (int index = 0; index < TRAINING_KEPT; index++)
 		program_state_free(training_kept[index].state);
 	if (audio)
