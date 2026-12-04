@@ -152,9 +152,10 @@ static const struct
 	int count;
 	unsigned length_ms;    /* (with the silence before it plays again) */
 } previews[UI_PREVIEWS] = {
-	{ music_parts, 1, 8000 },
-	{ effects_parts, 6, 2600 },
-	{ voice_parts, 1, 3300 },
+	{ music_parts, (int)(sizeof(music_parts) / sizeof(music_parts[0])), 8000 },
+	/* (the counts from the lists: effects' said 6 of its 5, read past it; the soak's AddressSanitizer, 04-12-2026) */
+	{ effects_parts, (int)(sizeof(effects_parts) / sizeof(effects_parts[0])), 2600 },
+	{ voice_parts, (int)(sizeof(voice_parts) / sizeof(voice_parts[0])), 3300 },
 };
 
 static int16_t *preview_samples[UI_PREVIEWS];

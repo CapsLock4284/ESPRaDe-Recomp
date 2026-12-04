@@ -4,6 +4,10 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
 
 ## Unreleased
 
+Nothing yet.
+
+## v0.1.0 (2026-12-04)
+
 ### Added
 - The project: the ROM set reader (all three versions), the translator's profile and its runner.
 - The translation: DoDonPachi Recomp's adaptations of the translator carried over (`tools/call_tables.py`) with ESP
@@ -60,6 +64,8 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
   that still says `light` or `full` reads as 60% or 100%, the same look as before.
 
 ### Fixed
+- The SOUND page's EFFECTS example read past the end of its list of sounds (found by the soak's AddressSanitizer
+  as the page's MUSIC, EFFECTS and VOICES came back).
 - **The music, effects and voices volumes** (SETTINGS > SOUND): ESP Ra.De.'s sounds told apart (the music by their
   place in the samples, the voices by ear by the owner), so each has its own volume, as in DoDonPachi Recomp.
 - **DIFFICULTY** (GAME OPTIONS): the test mode's GAME DIFFICULTY (easy, normal, hard, very hard) set from the menu,
