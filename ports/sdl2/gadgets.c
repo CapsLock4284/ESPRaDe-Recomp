@@ -8,7 +8,8 @@
  *    license:BSD-3-Clause
  *    DoDonPachi Recomp's, made again for ESP Ra.De. (the design agreed with the owner, 04-12-2026). Laid out in the
  *    panel's units (the game's pixels: WIDGET_H tall, 'width' wide) and drawn at k pixels to each (gadget_canvas.h).
- *    Each gadget is a box framed in brushed steel with a blue header strip; they are stacked down each panel, the
+ *    Each gadget is a box framed in brushed steel with a deep purple header strip (owner, 04-12-2026: purple, to
+ *    look apart from DoDonPachi Recomp's and DonPachi Recomp's blue); they are stacked down each panel, the
  *    room left over given to the board's bullets graph (left) and the score graph (right).
  *      left:  ESPER (the character, the shot's and the sub weapon's power, the barrier), CUBES (the counter against
  *             its mark), MULTIPLIER (x2 ... x16 and its time), BOARD (the frame rate, the slowdown, the bullets)
@@ -30,16 +31,16 @@
 
 /* ---- the look ---- */
 
-#define BACK_TOP    0x0B1A36u
-#define BACK_FOOT   0x02060Fu
-#define INNER       0x0A1A38u
-#define WELL        0x0F2648u   /* a well in a gadget: a bar's track, a box */
-#define WELL_EDGE   0x2A4A7Eu
-#define HEADER_TEXT 0xF2F7FFu
-#define HEADER_NOTE 0xBFD6FFu
-#define LABEL       0x9DB4DAu
-#define NUMBER      0xE6EFFFu
-#define DIM         0x5D7AA8u
+#define BACK_TOP    0x1E0B36u
+#define BACK_FOOT   0x08020Fu
+#define INNER       0x1C0A38u
+#define WELL        0x2A0F48u   /* a well in a gadget: a bar's track, a box */
+#define WELL_EDGE   0x5A2A7Eu
+#define HEADER_TEXT 0xF8F2FFu
+#define HEADER_NOTE 0xDCC4FFu
+#define LABEL       0xBBA0DAu
+#define NUMBER      0xF0E8FFu
+#define DIM         0x7F5DA8u
 #define GOLD        0xFFC83Cu
 #define ORANGE      0xFF8A2Au
 #define RED         0xFF4F4Fu
@@ -65,7 +66,7 @@
 
 static const uint32_t steel[4] = { 0xE3E9F1u, 0x9AA7B9u, 0x6F7D91u, 0xC7D0DCu };
 static const float steel_at[4] = { 0.0f, 0.38f, 0.52f, 1.0f };
-static const uint32_t strip[3] = { 0x3B7CF0u, 0x1A4BB0u, 0x123A8Eu };
+static const uint32_t strip[3] = { 0x8A3BF0u, 0x5A1AB0u, 0x44128Eu };
 static const float strip_at[3] = { 0.0f, 0.55f, 1.0f };
 static const uint32_t places[5] = { GOLD, 0xFF5CE0u, ORANGE, GREEN, SKY };    /* (the classic panel's #1 ... #5) */
 
@@ -199,7 +200,7 @@ static body gadget(gcanvas *c, float x, float y, float w, float h, const char *t
 		gc_gradient(c, ix, iy, iw, HEADER, RADIUS - FRAME * 0.6f, strip, strip_at, 3);
 		gc_box(c, ix, iy + HEADER - 1.5f, iw, 1.5f, 0.0f, strip[2], 255u);    /* (its foot square) */
 		gc_brushed(c, ix, iy, iw, HEADER, 0.75f, 0xFFFFFFu, 14u);
-		gc_box(c, ix, iy + HEADER, iw, 0.5f, 0.0f, 0x061230u, 255u);
+		gc_box(c, ix, iy + HEADER, iw, 0.5f, 0.0f, 0x180630u, 255u);
 	}
 	else
 	{
@@ -247,7 +248,7 @@ static void pips(gcanvas *c, const body *b, float y, float height, int count, in
 			gc_box(c, x, y, cell, height, 0.5f, at == count - 1 ? last : colour, 255u);
 		else
 		{
-			gc_box(c, x, y, cell, height, 0.5f, 0x33507Fu, 255u);
+			gc_box(c, x, y, cell, height, 0.5f, 0x55337Fu, 255u);
 			gc_box(c, x + 0.35f, y + 0.35f, cell - 0.7f, height - 0.7f, 0.4f, INNER, 255u);
 		}
 	}
@@ -490,7 +491,7 @@ static void draw_board(gcanvas *c, const widgets_view *v, float x, float y, floa
 		int most = 1;
 
 		gc_box(c, left, top, width, height, 0.8f, WELL_EDGE, 255u);
-		gc_box(c, left + 0.3f, top + 0.3f, width - 0.6f, height - 0.6f, 0.6f, 0x071430u, 255u);
+		gc_box(c, left + 0.3f, top + 0.3f, width - 0.6f, height - 0.6f, 0.6f, 0x1A0730u, 255u);
 		for (int i = 0; i < v->history_count; i++)
 			most = v->bullets[i] > most ? v->bullets[i] : most;
 		most = most < 40 ? 40 : most;
@@ -653,7 +654,7 @@ static void draw_stages(gcanvas *c, const widgets_view *v, float x, float y, flo
 		const float base = top + 5.8f;
 
 		if (stage > 0)
-			gc_box(c, b.x, top - 0.6f, b.w, 0.25f, 0.0f, 0x16305Au, 255u);
+			gc_box(c, b.x, top - 0.6f, b.w, 0.25f, 0.0f, 0x34165Au, 255u);
 		note[0] = '\0';
 		if (state == WIDGET_STAGE_LIVE)
 		{
@@ -754,7 +755,7 @@ static void draw_graph(gcanvas *c, const widgets_view *v, float x, float y, floa
 	gw = b.w;
 	gh = b.h;
 	gc_box(c, gx, gy, gw, gh, 1.0f, WELL_EDGE, 255u);
-	gc_box(c, gx + 0.3f, gy + 0.3f, gw - 0.6f, gh - 0.6f, 0.8f, 0x050B1Au, 255u);
+	gc_box(c, gx + 0.3f, gy + 0.3f, gw - 0.6f, gh - 0.6f, 0.8f, 0x10051Au, 255u);
 	gx += 0.6f;
 	gy += 0.6f;
 	gw -= 1.2f;
@@ -790,7 +791,7 @@ static void draw_graph(gcanvas *c, const widgets_view *v, float x, float y, floa
 		{
 			const int column = count <= columns ? v->marks[mark] : (int)((long)v->marks[mark] * columns / count);
 
-			gc_box(c, gx + (float)column * step, gy + gh - 2.0f, 0.3f, 2.0f, 0.0f, 0x6F86AEu, 255u);
+			gc_box(c, gx + (float)column * step, gy + gh - 2.0f, 0.3f, 2.0f, 0.0f, 0x8E6FAEu, 255u);
 		}
 		for (int place = 4; place >= 0; place--)
 		{
@@ -873,7 +874,7 @@ static void draw_input(gcanvas *c, const widgets_view *v, float x, float y, floa
 
 			gc_box(c, cx, cy, cell, cell, 0.7f, lit ? 0xFFE08Au : WELL_EDGE, 255u);
 			gc_box(c, cx + 0.3f, cy + 0.3f, cell - 0.6f, cell - 0.6f, 0.5f,
-				lit ? GOLD : row_at == 0 && column == 0 ? 0x1C3A6Bu : WELL, 255u);
+				lit ? GOLD : row_at == 0 && column == 0 ? 0x3A1C6Bu : WELL, 255u);
 		}
 	for (int button = 0; button < 3; button++)
 	{

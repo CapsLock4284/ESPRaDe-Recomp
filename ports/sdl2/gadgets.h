@@ -1,6 +1,6 @@
 /**
  *    Name:        gadgets.h
- *    Description: the gadget panels: the side panels drawn as blue brushed-metal gadgets at the screen's own
+ *    Description: the gadget panels: the side panels drawn as purple brushed-metal gadgets at the screen's own
  *                 resolution (SIDE PANELS: GADGETS), the other look of what widgets.h shows (CLASSIC)
  *    Version:     0.1.0 (draft)
  *    Created:     25-11-2026
