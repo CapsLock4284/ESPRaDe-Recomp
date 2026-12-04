@@ -120,7 +120,13 @@ full, so no label or value may run into another.
   - [x] 300,000 VBLANKs, INVINCIBLE (83 minutes: the first loop to its end, the second loop into its 5th stage),
         every game frame the same, the same 13,130 slowed down (28-11-2026; run in the cloud workspace: cref_timed
         takes about 6 minutes for it)
-  - [ ] deaths, the continue and both players in the long runs (the INVINCIBLE run never dies); the real MAME
+  - [x] deaths, the continue and both players (04-12-2026): tests/player.h's TWO=1 (player 2 in IN1: a second coin,
+        its Start after player 1's, its own play; IN1 as before without it), cref_timed and slowdown_check setting
+        IN1 from it. 120,000 VBLANKs not kept from harm (104 lives lost, 52 continue count downs and game overs):
+        all 118,392 game frames the same, the same 1,607 VBLANKs without one; 120,000 of two players (player 2
+        scoring): all 117,703 the same, the same 2,296. tests/soak.sh's mame check runs these and the 300,000 kept
+        from harm against MAME's 68000 each time (QUICK: 18,000 each)
+  - [ ] the real MAME (tools/mame, as DonPachi Recomp's dp_check.lua): its picture and sound
   - [ ] 0475DE (lost_stack in the C: "move (A7)+, SR; movem.l (A7)+" then rts): not yet looked at; never reached so far
   - [ ] (a nit) the sound chip's register writes: MAME's word has the register's high byte the program had in D0
         (3f09), the port's 0009; the YMZ280B reads only the low byte

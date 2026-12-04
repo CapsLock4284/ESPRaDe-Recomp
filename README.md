@@ -79,8 +79,9 @@ replays have it.
 `tests/soak.sh` (WSL or Linux, with SDL2's development files) builds the test tools with AddressSanitizer and UBSan,
 so a bad read or write stops a run at its line even where the game would have gone on, then runs them: every options
 menu entry pressed left and right, two entries changing the same setting failing (`tests/menu_check`), and the game
-played through, its slowdown frame by frame against its last run (`tests/slowdown_check`). A PASS, FAIL or SKIP line
-a check at the end; logs in `tests/bin/soak/logs`. The commands: `tests/SOAK.md`.
+played through, its slowdown frame by frame against its last run (`tests/slowdown_check`), and the game against
+MAME's 68000 frame by frame (`tools/cref/cref_timed`: one player kept from harm, one losing lives and continuing, two
+players). A PASS, FAIL or SKIP line a check at the end; logs in `tests/bin/soak/logs`. The commands: `tests/SOAK.md`.
 
 ## Licence
 

@@ -6,7 +6,8 @@
      cref_timed --rom rom/esprade.zip --frames 18000 --play --waits mame_waits.txt
      slowdown_check 18000
      python3 tests/slowdown_compare.py mame_waits.txt slowdown_waits.txt
-   NOPLAY=1: no inputs (the attract mode, as cref_timed without --play). INVINCIBLE=1: player 1 kept
+   NOPLAY=1: no inputs (the attract mode, as cref_timed without --play). TWO=1: player 2 too (tests/player.h; cref_timed
+   the same). INVINCIBLE=1: player 1 kept
    from harm from VBLANK 1,500 ($102748, the time without harm after a life, held at $80; cref_timed the same).
    CYCLELOG=FILE: each game frame's cycle as it comes to its wait (cref_timed CYCLELOG the same).
    DUMPFRAME=N: the board's memories at game frame N's wait in port_dump.bin (cref_timed's: mame_dump.bin).
@@ -136,6 +137,7 @@ int main(int argc, char **argv)
 			lagged++;
 		arrived = false;
 		cave_board.in0 = (uint16_t)~(getenv("NOPLAY") ? 0u : player_inputs(cave_board.frame));
+		cave_board.in1 = (uint16_t)~(getenv("NOPLAY") ? 0u : player_inputs(cave_board.frame) >> 16);    /* (TWO=1) */
 		if (getenv("INVINCIBLE") && cave_board.frame > 1500u)
 			*cave_work_ram_byte(0x102748u) = 0x80u;    /* (player 1's time without harm after a life: held) */
 		if (getenv("SHOTS") && cave_board.frame % strtoull(getenv("SHOTS"), NULL, 10) == 0u)

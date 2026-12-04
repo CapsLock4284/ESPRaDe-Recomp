@@ -2,8 +2,10 @@
 # Name:        soak.sh
 # Description: hands-off testing (DoDonPachi Recomp's, for ESP Ra.De.): the test tools built with AddressSanitizer
 #              and UBSan (a bad read or write, or undefined behaviour, stops a run at its line, even where the program
-#              would have gone on), then run: the options menu's entries (tests/menu_check) and the game played
-#              through, its slowdown frame by frame against the last run's (tests/slowdown_check). The port's
+#              would have gone on), then run: the options menu's entries (tests/menu_check), the game played
+#              through, its slowdown frame by frame against the last run's (tests/slowdown_check), and the game
+#              against MAME's 68000 (tools/cref/cref_timed: one player kept from harm, one losing lives and
+#              continuing, two players), every game frame's VBLANK and board the same. The port's
 #              replays, training and HQ music aren't made for ESP Ra.De. yet: their checks come with them. A line a
 #              check at the end, PASS, FAIL or SKIP; its exit code 0 when none failed
 # Version:     0.1.0
@@ -13,9 +15,10 @@
 #
 # Run it in WSL or Linux (gcc, SDL2's development files: or SDL2_INCLUDE and SDL2_LIB set), from anywhere, with the
 # ROM set in rom/ (esprade.zip, or esprade_merged.zip) and the decompiled program in src/ (python tools/decompile.py):
-#     sh tests/soak.sh             everything: about 10 minutes after its first build (that one longer)
+#     sh tests/soak.sh             everything: about 25 minutes after its first build (that one longer)
+# The mame check needs g++ and Python 3 as well (tools/cref/build.sh).
 #     QUICK=1 sh tests/soak.sh     a few minutes
-#     ONLY="menu" sh tests/soak.sh    those checks alone (menu, slowdown)
+#     ONLY="menu" sh tests/soak.sh    those checks alone (menu, slowdown, mame)
 # Its own build is in tests/bin/soak (objects built again when their .c or a header changes); what each check printed
 # in tests/bin/soak/logs; the last run's slowdown in tests/bin/soak/baseline (deleted, the next run makes it again:
 # after a change that is meant to change the game).
@@ -40,9 +43,9 @@ CFLAGS="-std=gnu11 -O1 -w -fno-strict-aliasing $SAN -I$ROOT/include -I$ROOT/runt
 # find the game task's stack by a local's address)
 export ASAN_OPTIONS=detect_leaks=0:detect_stack_use_after_return=0 UBSAN_OPTIONS=print_stacktrace=1
 if [ -n "${QUICK:-}" ]; then
-	SLOWDOWN_FRAMES=18000
+	SLOWDOWN_FRAMES=18000; MAME_FRAMES=18000; MAME_LONG=18000
 else
-	SLOWDOWN_FRAMES=150000
+	SLOWDOWN_FRAMES=150000; MAME_FRAMES=120000; MAME_LONG=300000
 fi
 mkdir -p "$OBJ" "$LOGS" "$BASE" "$OUT/runs"
 SUMMARY="$OUT/summary.txt"
@@ -179,6 +182,29 @@ else
 	result FAIL slowdown "logs/slowdown.log"
 	why slowdown
 fi
+# the game against MAME's 68000: the same inputs (tests/player.h), every game frame's VBLANK and the board's state
+# compared (tests/slowdown_compare.py): player 1 kept from harm (the long run), losing lives and continuing, and two
+# players (TWO=1)
+if wanted mame; then
+	if ! sh "$ROOT/tools/cref/build.sh" > "$LOGS/cref_build.log" 2>&1; then
+		result FAIL mame "tools/cref/build.sh could not build cref_timed (logs/cref_build.log)"
+	else
+		for run in "kept-from-harm INVINCIBLE=1 $MAME_LONG" "lives-lost NONE=1 $MAME_FRAMES" "two-players TWO=1 $MAME_FRAMES"; do
+			set -- $run
+			mkdir -p "$OUT/mame_$1" && cd "$OUT/mame_$1" || exit 1
+			if run "mame_$1" env "$2" "$ROOT/tests/bin/cref_timed" --rom "$ROM" --frames "$3" --play \
+					--waits mame_waits.txt \
+					&& run "port_$1" env "$2" "$OUT/slowdown_check" "$3" "$ROM" \
+					&& python3 "$ROOT/tests/slowdown_compare.py" mame_waits.txt slowdown_waits.txt > "$LOGS/compare_$1.log" 2>&1 \
+					&& grep -q 'agree at every frame' "$LOGS/compare_$1.log"; then
+				result PASS "mame, $1" "$3 VBLANKs: $(head -n 1 "$LOGS/compare_$1.log" | sed 's/.*the same in every way: //') game frames the same"
+			else
+				result FAIL "mame, $1" "$(grep -h 'first difference' "$LOGS/compare_$1.log" 2>/dev/null || echo "logs/mame_$1.log, logs/port_$1.log")"
+			fi
+		done
+	fi
+fi
+
 minutes=$(( ($(date +%s) - began + 59) / 60 ))
 if [ "$FAILED" = 0 ]; then
 	echo "soak: all passed ($minutes min)" | tee -a "$SUMMARY"

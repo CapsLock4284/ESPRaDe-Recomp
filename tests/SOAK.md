@@ -10,7 +10,7 @@ It runs on your own machine (it needs the ROM set), in WSL or Linux.
 In WSL (Ubuntu), a compiler and SDL2's development files:
 
 ```sh
-sudo apt install build-essential libsdl2-dev
+sudo apt install build-essential libsdl2-dev python3
 ```
 
 And, in the project: the ROM set in `rom/esprade.zip` (or `rom/esprade_merged.zip`), and the decompiled program in `src/` (`python tools/decompile.py`,
@@ -22,8 +22,8 @@ From the project's folder in WSL (on Windows, a drive is under `/mnt/`: `J:\Proj
 
 ```sh
 QUICK=1 sh tests/soak.sh              # a few minutes: before a commit
-sh tests/soak.sh                      # everything, about 10 minutes: before a release, or overnight
-ONLY="menu" sh tests/soak.sh          # some checks only (menu, slowdown)
+sh tests/soak.sh                      # everything, about 25 minutes: before a release, or overnight
+ONLY="menu" sh tests/soak.sh          # some checks only (menu, slowdown, mame)
 QUICK=1 ONLY="menu" sh tests/soak.sh  # they go together
 ```
 
@@ -41,7 +41,7 @@ files that changed are built again (all of them when a header changed, or the sa
 | Setting | What it does |
 |---|---|
 | `QUICK=1` | The short version: shorter games and replays. |
-| `ONLY="a b"` | Only the checks named (menu, slowdown). The build always runs. |
+| `ONLY="a b"` | Only the checks named (menu, slowdown, mame). The build always runs. |
 | `JOBS=4` | How many files it compiles at once (all the PC's cores by default). |
 | `SDL2_INCLUDE`, `SDL2_LIB` | Where SDL2 is, if `sdl2-config` can't say (not needed with `libsdl2-dev`). |
 
@@ -52,6 +52,7 @@ files that changed are built again (all of them when a header changed, or the sa
 | `build` | The test tools built with AddressSanitizer and UBSan. A FAIL here: `logs/build.log`. |
 | `menu` | Every options menu entry pressed left and right (the options in a game, SOUND, GAME OPTIONS, GRAPHICS, CONTROLS, the main menu's SETTINGS). Fails if two entries change the same setting, or one changes the setting in use and not the saved one. |
 | `slowdown` | The game played through (player 1 kept from harm), each game frame's VBLANK and the board's state compared with the last run's. The first run keeps them to compare with. |
+| `mame` | The same inputs on MAME's own 68000 (`tools/cref/cref_timed`, built by `tools/cref/build.sh`) and on the port, every game frame's VBLANK and board compared: player 1 kept from harm (300,000 VBLANKs; QUICK 18,000), losing lives and continuing, and two players (120,000 each). A FAIL names the first game frame that differs; `logs/compare_*.log` has the rest. |
 
 ## Its results
 
