@@ -4,18 +4,18 @@
  *                 resolution (SIDE PANELS: GADGETS), the other look of what widgets.h shows (CLASSIC)
  *    Version:     0.1.0 (draft)
  *    Created:     25-11-2026
+ *    Modified:    04-12-2026
  *
- *    NOT YET MADE FOR ESP RA.DE.: DoDonPachi Recomp's header as it is, its functions nothing for now (later.c)
  *    license:BSD-3-Clause
- *    The design agreed with the owner (25-11-2026, a mockup on a design canvas): left, the ship (its type and style,
- *    the shot's and the laser's power, the bombs), the rank as a bar green to red, the chain (its hits in big
- *    outlined digits, its timer, this chain's hits by the shot, the laser and bombs, the game's best), the board
- *    (the game's frames a second, the slowdown, the bullets and their last 5 seconds), and the stage's 13 bees as
- *    the game's own bee; right, the score chasing the high score table (the next place, how much more, the next
- *    extra life, the second loop's line), the loop's stages against their bests, the last points scored, the
- *    controls as the board is given them, and the stage's achievements as they stand. What they show comes from
- *    widgets.h's run (widgets_view_now), game_watch.h and achievements.h: the game is not touched. The text is
- *    Chakra Petch (gadget_font.h, SIL Open Font License 1.1), drawn by gadget_canvas.h.
+ *    DoDonPachi Recomp's, made again for ESP Ra.De. The design agreed with the owner (04-12-2026, from DoDonPachi
+ *    Recomp's, its mockup on a design canvas): left, the esper (the character, the shot's and the sub weapon's power
+ *    and the power-ups toward the next level, the barrier's energy), the cubes counter against its mark, the score
+ *    multiplier (x2 ... x16 in big outlined digits, its time, the bubbles that set it), the board (the game's frames a
+ *    second, the slowdown, the bullets and their last 5 seconds); right, the score chasing the high score table (the
+ *    next place, how much more, the next extra life, the all clear bonus as it stands), its graph, the loop's stages
+ *    against their bests, the last points scored (and the multiplier then), the controls as the board is given them.
+ *    What they show comes from widgets.h's run (widgets_view_now): the game is not touched. The text is Chakra Petch
+ *    (gadget_font.h, SIL Open Font License 1.1), drawn by gadget_canvas.h.
  */
 #ifndef ESPRADE_GADGETS_H
 #define ESPRADE_GADGETS_H

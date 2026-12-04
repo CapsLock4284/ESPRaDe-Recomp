@@ -2,8 +2,8 @@
 # Name:        soak.sh
 # Description: hands-off testing (DoDonPachi Recomp's, for ESP Ra.De.): the test tools built with AddressSanitizer
 #              and UBSan (a bad read or write, or undefined behaviour, stops a run at its line, even where the program
-#              would have gone on), then run: the options menu's entries (tests/menu_check), the game played
-#              through, its slowdown frame by frame against the last run's (tests/slowdown_check), and the game
+#              would have gone on), then run: the options menu's entries (tests/menu_check), the side panels
+#              drawn through a game (tests/panels_shot: classic and gadgets), the game played through, its slowdown frame by frame against the last run's (tests/slowdown_check), and the game
 #              against MAME's 68000 (tools/cref/cref_timed: one player kept from harm, one losing lives and
 #              continuing, two players), every game frame's VBLANK and board the same. The port's
 #              replays, training and HQ music aren't made for ESP Ra.De. yet: their checks come with them. A line a
@@ -18,7 +18,7 @@
 #     sh tests/soak.sh             everything: about 25 minutes after its first build (that one longer)
 # The mame check needs g++ and Python 3 as well (tools/cref/build.sh).
 #     QUICK=1 sh tests/soak.sh     a few minutes
-#     ONLY="menu" sh tests/soak.sh    those checks alone (menu, slowdown, mame)
+#     ONLY="menu" sh tests/soak.sh    those checks alone (menu, panels, slowdown, mame)
 # Its own build is in tests/bin/soak (objects built again when their .c or a header changes); what each check printed
 # in tests/bin/soak/logs; the last run's slowdown in tests/bin/soak/baseline (deleted, the next run makes it again:
 # after a change that is meant to change the game).
@@ -43,9 +43,9 @@ CFLAGS="-std=gnu11 -O1 -w -fno-strict-aliasing $SAN -I$ROOT/include -I$ROOT/runt
 # find the game task's stack by a local's address)
 export ASAN_OPTIONS=detect_leaks=0:detect_stack_use_after_return=0 UBSAN_OPTIONS=print_stacktrace=1
 if [ -n "${QUICK:-}" ]; then
-	SLOWDOWN_FRAMES=18000; MAME_FRAMES=18000; MAME_LONG=18000
+	SLOWDOWN_FRAMES=18000; MAME_FRAMES=18000; MAME_LONG=18000; PANELS_FRAMES=9000
 else
-	SLOWDOWN_FRAMES=150000; MAME_FRAMES=120000; MAME_LONG=300000
+	SLOWDOWN_FRAMES=150000; MAME_FRAMES=120000; MAME_LONG=300000; PANELS_FRAMES=60000
 fi
 mkdir -p "$OBJ" "$LOGS" "$BASE" "$OUT/runs"
 SUMMARY="$OUT/summary.txt"
@@ -111,7 +111,8 @@ fi
 : > "$OUT/list.txt"
 for f in ports/sdl2/menu.c ports/sdl2/settings.c ports/sdl2/later.c ports/sdl2/pads.c ports/sdl2/replay.c \
 		ports/sdl2/hiscore.c ports/sdl2/ui_sound.c ports/sdl2/crash_log.c runtime/port/scaler.c runtime/port/updater.c \
-		runtime/port/paths.c runtime/port/file_save.c; do
+		runtime/port/paths.c runtime/port/file_save.c ports/sdl2/widgets.c ports/sdl2/gadgets.c \
+		runtime/port/gadget_canvas.c; do
 	echo "$ROOT/$f $OBJ/$(echo "$f" | sed 's|/|_|g;s|\.c$|.o|')" >> "$OUT/list.txt"
 done
 compile_list "$CFLAGS"
@@ -122,6 +123,7 @@ link()    # tool, its objects
 		|| { echo "  could not link $1"; build_ok=0; }
 }
 link menu_check "$GAME $PORT"
+link panels_shot "$GAME $OBJ/ports_sdl2_gadgets.o $OBJ/runtime_port_gadget_canvas.o"    # (widgets.c built in)
 link slowdown_check "$GAME"
 touch "$STAMP"
 if [ "$build_ok" = 0 ]; then
@@ -162,6 +164,19 @@ elif run menu env MENU_CHECK_INI="$OUT/menu_check.ini" "$OUT/menu_check" "$ROM";
 else
 	result FAIL menu "$(grep -c '^FAIL' "$LOGS/menu.log") problems (logs/menu.log)"
 	why menu
+fi
+
+# the side panels: drawn through a game (classic, then gadgets at 2 pixels a unit), three widths each, their
+# pictures left in tests/bin/soak/run (panels_*.ppm, gadgets_*.ppm)
+if ! wanted panels; then
+	:
+elif run panels env ESPPLAY=1 ROM="$ROM" "$OUT/panels_shot" "$PANELS_FRAMES" 3000 \
+		&& run panels_gadgets env ESPPLAY=1 GADGETS=2 ROM="$ROM" "$OUT/panels_shot" "$PANELS_FRAMES" 3000; then
+	result PASS panels "$PANELS_FRAMES VBLANKs drawn, classic and gadgets, 3 widths (pictures in tests/bin/soak/run)"
+else
+	result FAIL panels "logs/panels.log, logs/panels_gadgets.log"
+	why panels
+	why panels_gadgets
 fi
 
 # the slowdown: each game frame's VBLANK and the board's state, against the last run's (player 1 kept from harm)

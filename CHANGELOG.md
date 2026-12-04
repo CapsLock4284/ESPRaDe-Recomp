@@ -13,9 +13,17 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
 - **The game in a window** (`ports/sdl2`, CMakeLists.txt): DoDonPachi Recomp's port with ESP Ra.De.'s memory
   (`game_memory.h`): the window and its video settings, the sound, the controls (A shot, B laser, C guard barrier),
   the EEPROM, save states, fast forward, free play, the high scores kept, replays, MAME's cheat files, the main and
-  options menus. Not yet: the side panels, training, achievements, statistics, the hitbox, playtest.
+  options menus. Not yet: training, achievements, statistics, the hitbox, playtest.
+- **The side panels** (SETTINGS > GRAPHICS > SIDE PANELS: CLASSIC or GADGETS, as DoDonPachi Recomp's), made for ESP
+  Ra.De.: ESPER (the character, the shot's and the sub weapon's power and the power-ups toward the next level, the
+  barrier's energy), CUBES (the counter against its mark, and whether it is counting or going into the barrier),
+  MULTIPLIER (x2 ... x16, its time, the bubbles that set it) and BOARD (the frame rate, the slowdown, the bullets);
+  SCORE (the next high score, the next extra life, the all clear bonus as it stands), the SCORE GRAPH, the STAGES
+  against their bests (`esprade.stages`), LAST SCORED (with its multiplier) and INPUT. Save states keep the panels'
+  measures. What they read was found in the program and checked against the HUD (`ports/sdl2/game_memory.h`).
 - **Hands-off testing** (for the project; as DoDonPachi Recomp's): `tests/soak.sh` builds the test tools with
-  AddressSanitizer and UBSan and runs the options menu (each entry changing its own setting only), the slowdown
+  AddressSanitizer and UBSan and runs the options menu (each entry changing its own setting only), the side panels
+  through a game (`tests/panels_shot`: classic and gadgets, pictures kept), the slowdown
   against its last run, and the game against MAME's 68000 frame by frame (one player kept from harm, one losing
   lives and continuing, two players), a PASS or FAIL line for each.
 - **Save states with names** (as DoDonPachi Recomp's, its issue #7): 100 slots. OPTIONS > STATE SLOT (A) lists

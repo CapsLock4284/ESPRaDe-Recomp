@@ -5,7 +5,8 @@
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OBJ="$ROOT/tests/bin/obj"
-CFLAGS="-std=gnu11 -O1 -w -fno-strict-aliasing -I$ROOT/include -I$ROOT/runtime/include -I$ROOT/runtime/src -I$ROOT/src"
+CFLAGS="-std=gnu11 -O1 -w -fno-strict-aliasing -I$ROOT/include -I$ROOT/runtime/include -I$ROOT/runtime/src -I$ROOT/src \
+-I$ROOT/ports/sdl2 -I$ROOT/runtime/port"
 # the Japanese program too, when tools/decompile.py --set japan has made src_jpn/ (its names as jpn_NAME, as
 # CMakeLists.txt builds it): the runtime then runs either, by the ROM set's version (VERSION=1 in the tools)
 JPN="$ROOT/src_jpn"

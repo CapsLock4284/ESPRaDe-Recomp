@@ -148,8 +148,17 @@ full, so no label or value may run into another.
         pressed AUTOFIRE ON frames and let go AUTOFIRE OFF frames while held (CONTROLS; [game] autofire_on/off)
   - [ ] the test mode's settings from the menus (DIFFICULTY, the test mode's own auto-fire): its EEPROM's layout to
         find
-  - [ ] DoDonPachi Recomp's parts made for ESP Ra.De. (later.c holds them as nothing): the side panels (classic and
-        gadgets), training, achievements, statistics, the hitbox, the port's own cheats, --playtest
+  - [x] the side panels, classic and gadgets (04-12-2026, the design agreed with the owner: ESPER, CUBES,
+        MULTIPLIER, BOARD; SCORE with the all clear bonus, SCORE GRAPH, STAGES, LAST SCORED, INPUT). The memory found
+        in the program (game_memory.h) and checked against the HUD in the test player's pictures
+    - [ ] the B shot's bubbles left (the HUD's digit at its foot left, 0-7): not stored as a byte anywhere in the work
+          RAM (searched against 47 pictures); worked out from the bubbles' objects, maybe. The panels show the
+          multiplier's most instead
+    - [ ] the sub weapon (the record's +$22 level, +$1F power-ups): what it is in the game, to name it (SUB for now)
+    - [ ] the cubes counter seen counting in a real game (the test player takes none: the counter stays 0), and the
+          mark's rise and the INTO THE BARRIER state
+  - [ ] DoDonPachi Recomp's parts made for ESP Ra.De. (later.c holds them as nothing): training, achievements,
+        statistics, the hitbox, the port's own cheats, --playtest
   - [ ] the player's README for the release (ports/sdl2/release/README.txt is still DoDonPachi's), and
         tools/make_release.ps1 / .sh
 - [ ] The Japanese versions

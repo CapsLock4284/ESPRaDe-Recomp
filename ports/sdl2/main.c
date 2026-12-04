@@ -9,9 +9,9 @@
  *    DoDonPachi Recomp's window port (ports/sdl2/main.c), with ESP Ra.De.'s memory (game_memory.h): the window and
  *    its video settings (scaling, the CRT look, the pixel-art scalers, rotation), the sound, the controls, the
  *    EEPROM, the save states, fast forward, free play, the high scores, replays, MAME's cheat files, the main menu
- *    and the options menu (menu.h). Not yet for ESP Ra.De. (later.c): the side panels, training, achievements,
- *    statistics, the hitbox, the port's own cheats and --playtest; the test mode's settings set from the menus
- *    (the difficulty, the auto-fire: ESP Ra.De.'s EEPROM is laid out its own way).
+ *    and the options menu (menu.h), the side panels (widgets.h, gadgets.h). Not yet for ESP Ra.De. (later.c):
+ *    training, achievements, statistics, the hitbox, the port's own cheats and --playtest; the test mode's
+ *    settings set from the menus (the difficulty, the auto-fire: ESP Ra.De.'s EEPROM is laid out its own way).
  *
  *    Usage: esprade [--settings PATH] [--rom PATH] [--scale N] [--monitor N] [--no-sound] [--eeprom PATH]
  *                    [--cheats FILE] [--cheat NAME ...] [--list-cheats]
@@ -1298,12 +1298,15 @@ static struct
 	char made[STATE_NAME_MAX + 1];  /* the name made from the game (the name again when the player's is cleared) */
 	bool named;                     /* the player's own name (kept when the slot is saved over), not the one made */
 	char detail[4][32];             /* what it holds, for the menu: the character, the stage, the score, when */
+	widgets_saved *panels;          /* the side panels' account of the game as it was saved (DoDonPachi Recomp's
+	                                   issue #9) */
 } slots[STATE_SLOTS];
 static int state_slot;             /* the slot save and load use */
 
 static void slot_clear(int slot)
 {
 	program_state_free(slots[slot].state);
+	widgets_saved_free(slots[slot].panels);
 	memset(&slots[slot], 0, sizeof(slots[slot]));
 }
 
@@ -1377,6 +1380,7 @@ static void state_action(bool save)
 		snprintf(name, sizeof(name), "%s", slots[state_slot].name);
 		slot_clear(state_slot);
 		slots[state_slot].state = state;
+		slots[state_slot].panels = widgets_save();
 		slot_describe(state_slot);
 		if (named)
 		{
@@ -1395,6 +1399,7 @@ static void state_action(bool save)
 		return;
 	}
 	program_state_load(slots[state_slot].state);
+	widgets_load(slots[state_slot].panels);    /* (the panels' stage measures and graph as they were saved) */
 	free_play_reset();
 	hiscore_state_loaded();    /* (the file's table back: no high score from this game) */
 	crash_log_not_replayable("a save state was put back");
@@ -1935,7 +1940,6 @@ int main(int argc, char **argv)
 		snprintf(settings_path, sizeof(settings_path), "%sesprade.ini", paths_folder());
 	problem = settings_load(&file_options, settings_path, &settings_written);
 	/* (not yet for ESP Ra.De.: later.c) */
-	file_options.side_panels = PANELS_OFF;
 	file_options.hitbox = file_options.aura = file_options.bullets = false;
 	options = file_options;    /* (the command line goes over it, for this run only) */
 	if (problem)

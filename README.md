@@ -63,10 +63,20 @@ contents in `esprade.dat` beside the program; it reads that from then on.
 
 The window port has DoDonPachi Recomp's window and video settings, sound, controls (keys and gamepads, remappable),
 the EEPROM, save states, fast forward, free play, the high scores kept, replays, MAME's cheat files and the main and
-options menus. Not yet for ESP Ra.De. (`ports/sdl2/later.c`): the side panels, training, achievements, statistics,
-the hitbox, the port's own cheats and `--playtest`, the test mode's settings from the menus, and the music, effects
-and voices volumes. Controls: Z button A (the shot), X button B (the laser), C button C (the guard barrier), V
-autofire, 1 start, 5 coin, F2 the test switch; Esc the menu.
+options menus, and the side panels (below). Not yet for ESP Ra.De. (`ports/sdl2/later.c`): training,
+achievements, statistics, the hitbox, the port's own cheats and `--playtest`, the test mode's settings from the menus,
+and the music, effects and voices volumes. Controls: Z button A (the shot), X button B (the laser), C button C (the
+guard barrier), V autofire, 1 start, 5 coin, F2 the test switch; Esc the menu.
+
+The side panels (SETTINGS > GRAPHICS > SIDE PANELS: CLASSIC, GADGETS or OFF), on a screen wider than the game, read
+the game's memory and never touch it. Left: the esper (the character, the shot's and the sub weapon's power level and
+the power-ups toward the next, the barrier's energy), the cubes counter against its mark (200 at the start, then
+higher), the score multiplier (x2 up to x16) and its time running out, and the board (the game's frames a second, the
+slowdown, the bullets on screen and their last 5 seconds); the controls under them (in GADGETS, on the right). Right:
+the score chasing the high score table, the next extra life, the all clear bonus as it stands now (1,000,000 a life,
+and more for the barrier's energy and the cubes counted), a graph of the score, the last points scored with the
+multiplier they had, and the loop's six stages against your best for each (kept in `esprade.stages`, from clean games
+only: no cheat, no save state, the slowdown on). Save states keep the panels' measures with them.
 
 Autofire, as MAME's (many players use it for this game rather than the test mode's own): while the autofire button
 is held (V, or Y on a gamepad), button A is pressed for AUTOFIRE ON frames, then let go for AUTOFIRE OFF frames, over
