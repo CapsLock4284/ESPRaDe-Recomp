@@ -77,7 +77,7 @@ static void text_fitted(SDL_Renderer *renderer, int y, const char *text, int sca
 }
 
 /* What is wrong with a set that was read but is not whole, as up to four lines ('\n' between them): the files it
-   lacks (or has another version of). No file of the set at all: not the DonPachi set */
+   lacks (or has another version of). No file of the set at all: not the ESP Ra.De. set */
 static int asked;    /* the version the window asks for (the board description's: 0 the parent set) */
 
 /* the version's set's file name, upper case ("ESPRADE.ZIP") */
@@ -137,8 +137,8 @@ static void draw(SDL_Renderer *renderer, const char *status, uint32_t status_col
 	SDL_RenderClear(renderer);
 	char line[96];
 
-	text_centred(renderer, 70 + 4, "DODONPACHI", 7, 0x301000u);    /* (its shadow) */
-	text_centred(renderer, 70, "DODONPACHI", 7, GOLD);
+	text_centred(renderer, 70 + 4, "ESP RA.DE.", 7, 0x301000u);    /* (its shadow) */
+	text_centred(renderer, 70, "ESP RA.DE.", 7, GOLD);
 	if (japan_optional)
 	{
 		text_centred(renderer, 150, "WORLD VERSION READY", 3, GREEN);

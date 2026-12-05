@@ -25,6 +25,7 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
 - The side panels call the B weapon by its name, POWER SHOT (it was SUB).
 
 ### Fixed
+- The window asking for the ROM set said DODONPACHI at its top; it says ESP RA.DE.
 - **The stage on the third game and after**: the side panels showed no stage (and no stage scores) from the third
   game since the program started, and the replay list could show the wrong stage. ESP Ra.De. has one loop: the
   value read as the loop counts the games begun. Stages are now shown as ST1-ST6 everywhere.
