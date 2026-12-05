@@ -32,6 +32,15 @@ Then, on both:
    needed. Merged and non-merged MAME sets both work. If your set is incomplete,
    the window lists the files it is missing.
 
+THE JAPANESE VERSION
+The game also has the Japanese release (MAME's espradej, 1998 4/21): choose
+VERSION on the main menu. A merged esprade.zip already has it inside, and the
+first run takes both. With separate sets, put espradej.zip beside esprade.zip
+in the rom folder, or drag it onto the first run's window after esprade.zip
+(or skip it there, and drag it on when you first choose JAPAN). It is saved as
+esprade_jpn.dat. Each version keeps its own high scores, stage bests and arcade
+settings; achievements and statistics are shared.
+
 
 CONTROLS (change them in SETTINGS > CONTROLS)
 ---------------------------------------------
@@ -76,7 +85,7 @@ FEATURES
     instruction (checked frame by frame against MAME's 68000).
     GAME OPTIONS > SLOWDOWN turns it off
   - Side panels on wide screens (SETTINGS > GRAPHICS > SIDE PANELS: CLASSIC or
-    GADGETS): your esper's shot and sub weapon power, the barrier's energy, the
+    GADGETS): your esper's shot and power shot levels, the barrier's energy, the
     cubes counter against its mark, the score multiplier (x2 to x16) and its
     time running out, the board's speed and slowdown, the enemy bullets on
     screen with a graph of the last seconds, your stick and buttons; the score
@@ -138,6 +147,8 @@ FILES THE GAME KEEPS BESIDE THE PROGRAM
                      difficulty)
   esprade.hiscore    the high score table
   esprade.stages     your best score for each stage
+  esprade_jpn.dat, esprade_jpn.eeprom, esprade_jpn.hiscore, esprade_jpn.stages
+                     the same for the Japanese version
   esprade.achievements  the achievements earned, with their dates
   esprade.stats      your statistics
   esprade.log        the program's messages (and esprade_previous.log, the last

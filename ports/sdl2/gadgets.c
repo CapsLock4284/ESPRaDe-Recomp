@@ -11,7 +11,7 @@
  *    Each gadget is a box framed in brushed steel with a deep purple header strip (owner, 04-12-2026: purple, to
  *    look apart from DoDonPachi Recomp's and DonPachi Recomp's blue); they are stacked down each panel, the
  *    room left over given to the board's bullets graph (left) and the score graph (right).
- *      left:  ESPER (the character, the shot's and the sub weapon's power, the barrier), CUBES (the counter against
+ *      left:  ESPER (the character, the shot's and the power shot's power, the barrier), CUBES (the counter against
  *             its mark), MULTIPLIER (x2 ... x16 and its time), BOARD (the frame rate, the slowdown, the bullets)
  *      right: SCORE (the next high score, the next extra life, the all clear bonus), SCORE GRAPH, STAGES, LAST SCORED
  *             (and the multiplier it had), INPUT
@@ -334,7 +334,7 @@ static void draw_esper(gcanvas *c, const widgets_view *v, float x, float y, floa
 			snprintf(text, sizeof(text), "MAX");
 		else
 			snprintf(text, sizeof(text), "LV %u  \x80  %u/%u P", level + 1u, items, needed);
-		row(c, &b, at, weapon ? "SUB" : "SHOT", on ? LABEL : DIM, on ? text : "-",
+		row(c, &b, at, weapon ? "POWER SHOT" : "SHOT", on ? LABEL : DIM, on ? text : "-",
 			!on ? DIM : level >= GM_POWER_MOST ? GOLD : NUMBER);
 		at += VALUE + 1.0f;
 		pips(c, &b, at, 3.0f, (int)GM_POWER_MOST + 1, on ? (int)level + 1 : 0, ORANGE, GOLD);

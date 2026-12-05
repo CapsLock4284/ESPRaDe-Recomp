@@ -5,6 +5,10 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
 ## Unreleased
 
 ### Added
+- **The Japanese version** (main menu > VERSION: JAPAN): MAME's espradej (1998 4/21), its own program translated
+  and checked against MAME's 68000 frame by frame as the World one is. A merged esprade.zip has it; otherwise
+  espradej.zip beside esprade.zip, or dropped on the window when JAPAN is first chosen. Its own high scores, stage
+  bests and arcade settings; the panels, achievements and statistics work on it the same.
 - **HITBOX and BULLETS** (GAME OPTIONS, as DoDonPachi Recomp's): your esper's real hitbox (about 8 x 5 pixels, the
   box the game itself tests bullets against) and the one point of each enemy bullet it tests.
 - **P1 INVINCIBLE and P2 INVINCIBLE**: the game's own cheats on the CHEATS page, without MAME's cheat file (nothing
@@ -16,6 +20,9 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
   cleared, all clears, deaths, extra lives, barriers, cubes, the cubes' mark), records (best score, best multiplier,
   longest life, furthest stage), and each stage and esper. Only clean games count (no cheat, no save state, the slowdown
   on, not a replay).
+
+### Changed
+- The side panels call the B weapon by its name, POWER SHOT (it was SUB).
 
 ### Fixed
 - **The stage on the third game and after**: the side panels showed no stage (and no stage scores) from the third

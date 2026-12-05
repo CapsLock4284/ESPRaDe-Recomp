@@ -25,7 +25,7 @@
  *      $1023B0-$102403  the high score table (hiscore.h)
  *    And for the side panels (04-12-2026: from the program, src/, checked against the test player's games and the
  *    HUD in their pictures), player 1's (player 2's beside it, as the record's +$50, or the next word):
- *      the record's +$1E / +$1F  the power-ups taken toward the next level of the shot and of the sub weapon
+ *      the record's +$1E / +$1F  the power-ups taken toward the next level of the shot and of the power shot
  *               (the power-up taken: src/game_11.c); +$20 / +$22 (words) their levels, 0-4; the power-ups each level
  *               takes: a byte a level in the program's tables at the longs $4AB28 / $4AB34 (by the character: 15
  *               each in the set as dumped)
@@ -68,7 +68,7 @@
 #define GM_RECORD_STEP  0x50u
 
 /* in a player's record */
-#define GM_SHOT_ITEMS   0x1Eu       /* (bytes: the shot's, then the sub weapon's) */
+#define GM_SHOT_ITEMS   0x1Eu       /* (bytes: the shot's, then the power shot's) */
 #define GM_SHOT_LEVEL   0x20u       /* (words, 0-4) */
 #define GM_SUB_LEVEL    0x22u
 #define GM_BARRIER_UP   0x3Fu

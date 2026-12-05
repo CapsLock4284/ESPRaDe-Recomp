@@ -161,7 +161,8 @@ full, so no label or value may run into another.
     - [ ] the B shot's bubbles left (the HUD's digit at its foot left, 0-7): not stored as a byte anywhere in the work
           RAM (searched against 47 pictures); worked out from the bubbles' objects, maybe. The panels show the
           multiplier's most instead
-    - [ ] the sub weapon (the record's +$22 level, +$1F power-ups): what it is in the game, to name it (SUB for now)
+    - [x] the sub weapon (the record's +$22 level, +$1F power-ups): the POWER SHOT (the owner, 05-12-2026), named so
+          on the panels (it was SUB)
     - [x] the cubes counter seen counting in a real game (the owner's replay, 04-12-2026: 0 to 186, matching the
           HUD's box; a quarter taken at each life lost, 186 to 140 to 105), and the multiplier's most X16 at full
           power (the HUD's 15)
@@ -185,4 +186,22 @@ full, so no label or value may run into another.
   - [ ] --playtest
   - [x] the player's README for the release (ports/sdl2/release/README.txt: ESP Ra.De.'s controls, features and
         files), and tools/make_release.ps1 / .sh (ESPRaDe-<version>-win64.zip, -linux-x64.tar.gz), 04-12-2026
-- [ ] The Japanese versions
+- [x] The Japanese version (`espradej`, 1998 4/21: its own program chips u41_ver.2 and u42_ver.2, the rest the World
+      set's; a merged esprade.zip has them in espradej/). Done 05-12-2026, as DoDonPachi Recomp's:
+      - The work RAM the same: the 768 addresses each program names, each named as many times (espradejo's too,
+        but for one count); the code moved (the frame wait 04F37C at 04F152)
+      - `python tools/decompile.py --set japan` writes src_jpn/ (58 minutes): symbols.txt's names carried over (none
+        left out); RETURNS_NEVER_TAKEN's addresses now through game_profile.here as the other lists (it stopped at
+        func_04553E, 045768's place, without it)
+      - Checked against MAME's 68000 (VERSION=1 for tools/cref/cref_timed, frame wait 04F152, and
+        tests/slowdown_check): the attract mode (30,000 VBLANKs, 29,181 game frames), the test player's game
+        (60,000 VBLANKs, 58,989): the same at every frame; kept from harm (300,000 VBLANKs, 287,660 game frames):
+        the same frames slowed down, every frame the same but game frame 200,090, where only $102748 differed (the
+        check's own byte, held at $80: the game set it to 149 in a frame running over 3 VBLANKs, and MAME's check
+        writes $80 as the interrupt is taken, after the game's write there, the port's before it); the same again
+        from the next frame on
+      - The port: as it was made for it (DoDonPachi Recomp's): VERSION: WORLD / JAPAN on the main menu, its own
+        data, EEPROM, high scores and stage bests; the panels, achievements, statistics, cheats and hitbox as they
+        are (the same work RAM)
+- [ ] The older Japanese version (`espradejo`, 1998 4/14): the port has one Japanese program; its work RAM the same
+      as the others' but for one count (104EBA). Maybe, if asked for

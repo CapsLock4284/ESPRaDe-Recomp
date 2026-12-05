@@ -863,14 +863,14 @@ def never_back(built):
 # ESP Ra.De.'s own: routines with a return that leaves the stack where the routine did not find it, on a way the game
 # never goes (the original would return to the wrong place there): that return stops the program (lost_stack()), as
 # the other ways the game never goes. {the routine: why}
-RETURNS_NEVER_TAKEN = {
+RETURNS_NEVER_TAKEN = {    # (the World addresses; game_profile.here: the Japanese program's)
     # 045768 "movem.l D0-D7/A1, -(A7)", then 04577C "rts" while D0 is negative, the registers not popped: its callers
     # pass a count in D0 (the dbra at 0457A8)
-    0x045768: "a negative count: the return before the registers are popped",
+    game_profile.here(0x045768): "a negative count: the return before the registers are popped",
     # 049BAA, the 8th stub of the table at 049B8E (049B80 "jsr ($c,PC,D0.w)", the records' kind at 1061DC): "bra
     # $49e8e" into the end of 049EA6, which pops the word 049EA6 pushed (049EA0 "move.w (A7)+, D0"): a kind $1C record
     # in this list, which the game does not make there (049EA6 handles kind $1C itself)
-    0x049BAA: "a record of kind $1C in the list at 1061DC",
+    game_profile.here(0x049BAA): "a record of kind $1C in the list at 1061DC",
 }
 
 

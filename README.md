@@ -9,7 +9,7 @@ Cave's 68000 board. It is the third game of the family, after
 **Status: early, playable.** The whole program translates to C (1,844 routines), builds on Cave68kSDK and plays
 in a window with its sound, and it runs exactly as the original does on MAME's 68000 core, slowdown and all
 (checked frame by frame: 300,000 VBLANKs kept from harm, a whole game to its end and a second game into its
-5th stage, and 120,000 each losing lives and continuing, and with two players). The window port is DoDonPachi Recomp's:
+5th stage, and 120,000 each losing lives and continuing, and with two players), the Japanese version too. The window port is DoDonPachi Recomp's:
 its options menu (Escape, or the gamepad's View button), a main menu with replays, achievements and statistics, high
 scores kept, free play, the arcade's difficulty from the menu, and side panels made for ESP Ra.De. (the esper's power
 and barrier, the cubes, the score multiplier; see `TODO.md` for what is still to come: training).
@@ -39,6 +39,13 @@ from them, are part of this repository.
 3. On the first run a window asks for the ROM set: drag `esprade.zip` onto it. The game extracts what it needs once
    (`esprade.dat`, beside the program); after that the .zip isn't needed. From then on the game offers each new
    version itself (UPDATE TO V... on the main menu).
+
+**The Japanese version:** VERSION on the main menu switches to MAME's `espradej` (Japan, 1998 4/21). It has its own
+program chips only (`u41_ver.2`, `u42_ver.2`); a merged `esprade.zip` has them inside (in `espradej/`), so its data is
+taken on the first run with the World one; with separate sets, put `espradej.zip` beside `esprade.zip`, or drop it on
+the first run's window after `esprade.zip` (or later, when JAPAN is first chosen). It is extracted to
+`esprade_jpn.dat`. Each version keeps its own high scores, stage bests and arcade settings; achievements and statistics
+are shared. (The older Japanese release, `espradejo`, 1998 4/14, isn't offered.)
 
 The release's `README.txt` has the controls, hotkeys and the list of files the game keeps. What's new in each
 version: [CHANGELOG.md](CHANGELOG.md). Making a release: `tools/make_release.ps1` (Windows) and
@@ -76,6 +83,13 @@ python tools/decompile.py             # the C, into src/
 
 The C is made from your ROMs, so it is never committed. (A run takes a while: about 45 minutes.)
 
+The Japanese version's program, the same way (its names carried over from the World program's, where the code is the
+same: `tools/version_map.py`); the build puts it in the game beside the other when `src_jpn/` is there (about an hour):
+
+```sh
+python tools/decompile.py --set japan # the Japanese program's C, into src_jpn/
+```
+
 Then build the game in a window (CMake, a C compiler, and SDL2: on Windows its development package,
 `SDL2-devel-2.x.x-VC.zip`, unpacked in `build/downloads/sdl2`; on Linux the system's, e.g. `libsdl2-dev`):
 
@@ -97,7 +111,7 @@ the test mode's settings other than the difficulty (GAME OPTIONS > DIFFICULTY). 
 button B (the laser), C button C (the guard barrier), V autofire, 1 start, 5 coin, F2 the test switch; Esc the menu.
 
 The side panels (SETTINGS > GRAPHICS > SIDE PANELS: CLASSIC, GADGETS or OFF), on a screen wider than the game, read
-the game's memory and never touch it. Left: the esper (the character, the shot's and the sub weapon's power level and
+the game's memory and never touch it. Left: the esper (the character, the shot's and the power shot's power level and
 the power-ups toward the next, the barrier's energy), the cubes counter against its mark (200 at the start, then
 higher), the score multiplier (x2 up to x16) and its time running out, and the board (the game's frames a second, the
 slowdown, the bullets on screen and their last 5 seconds); the controls under them (in GADGETS, on the right). Right:
@@ -125,7 +139,8 @@ so a bad read or write stops a run at its line even where the game would have go
 menu entry pressed left and right, two entries changing the same setting failing (`tests/menu_check`), and the game
 played through, its slowdown frame by frame against its last run (`tests/slowdown_check`), and the game against
 MAME's 68000 frame by frame (`tools/cref/cref_timed`: one player kept from harm, one losing lives and continuing, two
-players). A PASS, FAIL or SKIP line a check at the end; logs in `tests/bin/soak/logs`. The commands: `tests/SOAK.md`.
+players; the Japanese program the same way, with `VERSION=1` before `cref_timed` and `slowdown_check`). A PASS, FAIL
+or SKIP line a check at the end; logs in `tests/bin/soak/logs`. The commands: `tests/SOAK.md`.
 
 ## Licence
 

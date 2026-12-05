@@ -13,7 +13,8 @@
  *    After cref.cpp (the reference, frame timed). MAME's 68000 (BSD-3-Clause) built from m68000.lst.
  *
  *    Usage: cref_timed [--rom PATH] [--frames N] [--log FILE] [--waits FILE] [--hashes FILE] [--play]
- *      --rom     the ROM set's .zip (default rom/esprade.zip): the World program (the Japanese ones: not yet)
+ *      --rom     the ROM set's .zip (default rom/esprade.zip): the World program (VERSION=1 in the environment: the Japanese
+ *                set's, espradej's chips from the same .zip or beside it; VERSION=2 espradejo's)
  *      --frames  the board's frames (VBLANKs) to run (default 18000: about 5 minutes)
  *      --log     a line per VBLANK: "vblank game_frame busy_cycles lagged"
  *      --waits   a line per frame of the game, as it comes to its wait for the next one, its work done:
@@ -326,11 +327,16 @@ int main(int argc, char **argv)
 	cave_clock = clock_now;
 	cave_access_clock = instruction_start;
 	cave_sound_events_changed = sound_events_changed;
-	if (const char *problem = rom_set_load_version(rom.c_str(), 0))
+	/* (VERSION=1: the Japanese set, espradej: its program chips from the .zip, merged or beside it; 2 espradejo) */
+	if (const char *problem = rom_set_load_version(rom.c_str(), getenv("VERSION") ? std::atoi(getenv("VERSION")) : 0))
 	{
 		std::fprintf(stderr, "The game does not start: %s\n", problem);
 		return 1;
 	}
+	if (rom_set.version == 1)
+		CREF_FRAME_WAIT = 0x04F152u;    /* (04F37C's place in espradej's program: the same wait loop) */
+	else if (rom_set.version == 2)
+		CREF_FRAME_WAIT = 0x04F150u;    /* (and in espradejo's) */
 	cave_board.program = rom_set.program;
 	std::memcpy(cave_board.eeprom.words, rom_set.eeprom, sizeof(cave_board.eeprom.words));
 	cave_reset();

@@ -41,7 +41,7 @@ static const struct { const char *id, *name, *text; } list[ACHIEVEMENTS] = {
 	{ "score1m",        "ONE MILLION",      "SCORE 1,000,000" },
 	{ "score10m",       "TEN MILLION",      "SCORE 10,000,000" },
 	{ "score20m",       "TWENTY MILLION",   "SCORE 20,000,000" },
-	{ "full_power",     "FULL POWER",       "SHOT AND SUB BOTH MAX" },
+	{ "full_power",     "FULL POWER",       "SHOT AND POWER SHOT MAX" },
 	{ "extend",         "EXTRA LIFE",       "EARN AN EXTRA LIFE" },
 	{ "hidden_extend",  "HIDDEN 1UP",       "FIND THE HIDDEN 1UP" },
 	{ "team",           "TEAM WORK",        "CLEAR A STAGE WITH 2 PLAYERS" },

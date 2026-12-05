@@ -1,7 +1,7 @@
 /**
  *    Name:        widgets.h
  *    Description: the side panels: what the game is doing, from its memory, beside the picture on a wide screen. Left:
- *                 the esper (the character, the shot's and the sub weapon's power, the barrier's energy, the B
+ *                 the esper (the character, the shot's and the power shot's power, the barrier's energy, the B
  *                 shot's most bubbles), the cubes counter against its mark, the score multiplier and its time,
  *                 and the board's speed (the game's frames a second, the slowdown, the bullets), the controls under
  *                 it. Right: the score chasing the high score table (#5 first, then #4 ... #1), the next extra life,

@@ -8,7 +8,7 @@
  *
  *    license:BSD-3-Clause
  *    DoDonPachi Recomp's, made again for ESP Ra.De. The design agreed with the owner (04-12-2026, from DoDonPachi
- *    Recomp's, its mockup on a design canvas): left, the esper (the character, the shot's and the sub weapon's power
+ *    Recomp's, its mockup on a design canvas): left, the esper (the character, the shot's and the power shot's power
  *    and the power-ups toward the next level, the barrier's energy), the cubes counter against its mark, the score
  *    multiplier (x2 ... x16 in big outlined digits, its time, the bubbles that set it), the board (the game's frames a
  *    second, the slowdown, the bullets and their last 5 seconds); right, the score chasing the high score table (the

@@ -120,7 +120,8 @@ int main(int argc, char **argv)
 	write_log = getenv("WRITELOG") ? fopen(getenv("WRITELOG"), "w") : NULL;
 	cave_write_seen = log_write;
 	cave_board_describe(&cave_board_esprade);
-	if ((problem = rom_set_load_version(rom, 0)) != NULL
+	/* (VERSION=1: the Japanese set's program, espradej's, as cref_timed's VERSION) */
+	if ((problem = rom_set_load_version(rom, getenv("VERSION") ? atoi(getenv("VERSION")) : 0)) != NULL
 			|| (problem = program_start()) != NULL)
 	{
 		printf("%s\n", problem);

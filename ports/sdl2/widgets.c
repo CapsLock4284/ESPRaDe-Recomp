@@ -679,13 +679,15 @@ static void draw_power(panel *p, int y, const char *name, unsigned level, unsign
 {
 	char text[16];
 
-	put_text(p, 8, y, name, showing ? WHITE : DIM, 1);
 	if (level >= GM_POWER_MOST)
 		snprintf(text, sizeof(text), "MAX");
 	else
 		snprintf(text, sizeof(text), "%u/%u LV%u", items, needed, level + 1u);
 	if (8 + text_width(name, 1) + 8 + text_width(text, 1) > p->w - 8 && level < GM_POWER_MOST)
 		snprintf(text, sizeof(text), "LV%u", level + 1u);    /* (narrow: the power-ups left out) */
+	if (8 + text_width(name, 1) + 8 + text_width(text, 1) > p->w - 8 && !strcmp(name, "POWER SHOT"))
+		name = "POWER";    /* (narrower still: the name's first word) */
+	put_text(p, 8, y, name, showing ? WHITE : DIM, 1);
 	put_right(p, y, showing ? text : "-", !showing ? DIM : level >= GM_POWER_MOST ? GOLD : WHITE, 1);
 	pips(p, y + 9, 5, (int)GM_POWER_MOST + 1, showing ? (int)level + 1 : 0, ORANGE, GOLD);
 }
@@ -768,7 +770,7 @@ static void draw_left(panel *p)
 	snprintf(text, sizeof(text), "X%u", v.bubbles_most + 1u);
 	put_right(p, 20, v.showing && v.bubbles_most ? text : "", GREY, 1);
 	draw_power(p, 32, "SHOT", v.shot_level, v.shot_items, v.shot_needed, v.showing);
-	draw_power(p, 50, "SUB", v.sub_level, v.sub_items, v.sub_needed, v.showing);
+	draw_power(p, 50, "POWER SHOT", v.sub_level, v.sub_items, v.sub_needed, v.showing);
 	put_text(p, 8, 68, "BARRIER", v.showing ? WHITE : DIM, 1);
 	snprintf(text, sizeof(text), "%u%%", (v.barrier * 100u + GM_BARRIER_FULL / 2u) / GM_BARRIER_FULL);
 	put_right(p, 68, v.showing ? (v.barrier_up ? "UP" : text) : "-",
