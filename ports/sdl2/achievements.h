@@ -1,13 +1,13 @@
 /**
  *    Name:        achievements.h
- *    Description: goals met in the arcade game (clear a stage without dying, all 13 bees, a 500 hit combo, ...),
- *                 kept in ddonpach.achievements beside the program
+ *    Description: goals met in the arcade game (clear a stage without dying, 400 cubes, the multiplier at X16, ...),
+ *                 kept in esprade.achievements beside the program
  *    Version:     0.1.0 (draft)
  *    Created:     18-11-2026
+ *    Modified:    05-12-2026
  *
- *    NOT YET MADE FOR ESP RA.DE.: DoDonPachi Recomp's header as it is, its functions nothing for now (later.c)
  *    license:BSD-3-Clause
- *    DonPachi Recomp's (ports/sdl2/achievements.h), with DoDonPachi's own goals. Watched from the game's memory after
+ *    DoDonPachi Recomp's (ports/sdl2/achievements.h), with ESP Ra.De.'s own goals (achievements.c). Watched from the game's memory after
  *    each frame. Only the arcade game counts: not training, not a replay, not a game that had a cheat on or went back
  *    to a save state (from its ship select on).
  */

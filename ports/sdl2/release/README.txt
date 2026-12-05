@@ -97,6 +97,12 @@ FEATURES
   - Bullet points (GAME OPTIONS > BULLETS): the one point of each enemy bullet
     the game tests; a bullet hits only when that point is inside your hitbox
   - High scores kept between sessions (not while cheats or save states were used)
+  - Achievements (main menu > ACHIEVEMENTS): 20 goals of ESP Ra.De.'s own,
+    from clearing your first stage to a one credit clear without a miss, 400
+    cubes, the multiplier at x16 and the hidden 1UP; shown as you earn them
+  - Statistics (main menu > STATISTICS): your games, play time, stages
+    cleared, deaths, barriers and cubes, your records, and each stage and
+    esper. Only games without cheats or save states count, for both
   - Replays (main menu > REPLAYS): every arcade game is recorded; when it ends
     you're asked whether to save it (in the replays folder). Watch or delete
     them from the menu, or share the .esreplay files
@@ -132,6 +138,8 @@ FILES THE GAME KEEPS BESIDE THE PROGRAM
                      difficulty)
   esprade.hiscore    the high score table
   esprade.stages     your best score for each stage
+  esprade.achievements  the achievements earned, with their dates
+  esprade.stats      your statistics
   esprade.log        the program's messages (and esprade_previous.log, the last
                      run's): if the game ever closes by itself, this says why, so
                      it helps to send it with a report (with any

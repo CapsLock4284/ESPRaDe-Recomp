@@ -12,7 +12,7 @@
  *    and the power-ups toward the next level, the barrier's energy), the cubes counter against its mark, the score
  *    multiplier (x2 ... x16 in big outlined digits, its time, the bubbles that set it), the board (the game's frames a
  *    second, the slowdown, the bullets and their last 5 seconds); right, the score chasing the high score table (the
- *    next place, how much more, the next extra life, the all clear bonus as it stands), its graph, the loop's stages
+ *    next place, how much more, the next extra life, the all clear bonus as it stands), its graph, the six stages
  *    against their bests, the last points scored (and the multiplier then), the controls as the board is given them.
  *    What they show comes from widgets.h's run (widgets_view_now): the game is not touched. The text is Chakra Petch
  *    (gadget_font.h, SIL Open Font License 1.1), drawn by gadget_canvas.h.

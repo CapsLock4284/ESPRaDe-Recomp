@@ -188,8 +188,9 @@ static void build_items(void)
 	item_count = 0;
 	if (page == PAGE_FRONT)
 	{
-		/* (ESP Ra.De.: no TRAINING, ACHIEVEMENTS or STATISTICS yet: later.c) */
-		static const int front_items[] = { ITEM_VERSION, ITEM_START_GAME, ITEM_REPLAYS, ITEM_SETTINGS, ITEM_QUIT };
+		/* (ESP Ra.De.: no TRAINING yet: later.c) */
+		static const int front_items[] = { ITEM_VERSION, ITEM_START_GAME, ITEM_REPLAYS, ITEM_ACHIEVEMENTS,
+			ITEM_STATISTICS, ITEM_SETTINGS, ITEM_QUIT };
 
 		if (update_found)
 			items[item_count++] = ITEM_UPDATE;    /* (first: seen at once) */
@@ -1706,7 +1707,7 @@ static void item_value(int item, char *out, size_t size)
 		if (r->all_clear)
 			snprintf(out, size, "ALL %lu0", (unsigned long)r->score);
 		else
-			snprintf(out, size, "%d-%d %lu0", r->stage / 6 + 1, r->stage % 6 + 1, (unsigned long)r->score);
+			snprintf(out, size, "ST%d %lu0", r->stage % 6 + 1, (unsigned long)r->score);
 		return;
 	}
 	switch (item)
@@ -2484,7 +2485,7 @@ void menu_draw(const uint32_t *game, uint32_t *out)
 		if (r->all_clear)
 			snprintf(line, sizeof(line), "ALL CLEAR");
 		else
-			snprintf(line, sizeof(line), "REACHED %d-%d", r->stage / 6 + 1, r->stage % 6 + 1);
+			snprintf(line, sizeof(line), "REACHED STAGE %d", r->stage % 6 + 1);
 		put_centre(out, PANEL_TOP + 7, line, WHITE);
 		snprintf(line, sizeof(line), "SCORE %lu0", (unsigned long)r->score);
 		put_centre(out, PANEL_TOP + 9, line, GOLD);

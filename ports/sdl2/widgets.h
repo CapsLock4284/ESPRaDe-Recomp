@@ -5,7 +5,7 @@
  *                 shot's most bubbles), the cubes counter against its mark, the score multiplier and its time,
  *                 and the board's speed (the game's frames a second, the slowdown, the bullets), the controls under
  *                 it. Right: the score chasing the high score table (#5 first, then #4 ... #1), the next extra life,
- *                 the all clear bonus as it stands, a graph of the run, the last points scored, and the loop's
+ *                 the all clear bonus as it stands, a graph of the run, the last points scored, and the
  *                 stages one under the other, each one's score against the best ever for it (+ or -)
  *    Version:     0.1.0 (draft)
  *    Created:     18-11-2026
@@ -130,8 +130,8 @@ typedef struct
 	int graph_count;
 	uint32_t graph[WIDGET_GRAPH_POINTS];
 	int marks[WIDGET_GRAPH_MARKS], mark_count;
-	/* the loop's stages */
-	int loop_shown;             /* 0 or 1 */
+	/* the stages */
+	int loop_shown;             /* 0: ESP Ra.De. has one loop (kept for the stages' places) */
 	struct
 	{
 		int state;              /* WIDGET_STAGE_* */

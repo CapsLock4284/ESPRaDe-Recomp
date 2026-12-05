@@ -9,6 +9,18 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
   box the game itself tests bullets against) and the one point of each enemy bullet it tests.
 - **P1 INVINCIBLE and P2 INVINCIBLE**: the game's own cheats on the CHEATS page, without MAME's cheat file (nothing
   can hit that player). A game with a cheat on counts for nothing, as with the others.
+- **ACHIEVEMENTS and STATISTICS** (main menu): 20 achievements of ESP Ra.De.'s own (the stages, a one credit clear, a
+  stage or a whole game without a miss, a stage without the barrier, 200 and 400 cubes, the multiplier at x8 and x16, 1,
+  10 and 20 million, full power, an extra life, the hidden 1UP, two players, stage 1 cleared with each esper, 5 minutes
+  without dying), shown as they are earned; and lifetime statistics: totals (games, continues, play time, stages
+  cleared, all clears, deaths, extra lives, barriers, cubes, the cubes' mark), records (best score, best multiplier,
+  longest life, furthest stage), and each stage and esper. Only clean games count (no cheat, no save state, the slowdown
+  on, not a replay).
+
+### Fixed
+- **The stage on the third game and after**: the side panels showed no stage (and no stage scores) from the third
+  game since the program started, and the replay list could show the wrong stage. ESP Ra.De. has one loop: the
+  value read as the loop counts the games begun. Stages are now shown as ST1-ST6 everywhere.
 
 ## v0.1.1 (2026-12-04)
 

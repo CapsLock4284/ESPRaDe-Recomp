@@ -117,7 +117,7 @@ full, so no label or value may run into another.
   - [x] words a routine pushes in a loop and pops back (03B7D8, a boss's 32 records): the C stopped there
         (lost_stack, VBLANK 124,191); MORE_DEPTHS' copies made the translation run for hours, so the runtime keeps
         them (SAVED_WORDS, the SDK's m68k_saved)
-  - [x] 300,000 VBLANKs, INVINCIBLE (83 minutes: the first loop to its end, the second loop into its 5th stage),
+  - [x] 300,000 VBLANKs, INVINCIBLE (83 minutes: a whole game to its end, a second game into its 5th stage),
         every game frame the same, the same 13,130 slowed down (28-11-2026; run in the cloud workspace: cref_timed
         takes about 6 minutes for it)
   - [x] deaths, the continue and both players (04-12-2026): tests/player.h's TWO=1 (player 2 in IN1: a second coin,
@@ -137,12 +137,12 @@ full, so no label or value may run into another.
         voices by theirs): heard, to be sure
 - [ ] The window port, from DoDonPachi Recomp's (with the SDK's port kit):
   - [x] the game's memory found (28-11-2026, `ports/sdl2/game_memory.h`: from the boot's code and the test runs' work
-        RAM): the mode, the between-games flag, the stage and loop, the characters, the scores, lives, the high score
+        RAM): the mode, the between-games flag, the stage, the characters, the scores, lives, the high score
         table; the warning's end, the test switch, the buttons (A shot, B laser, C guard barrier: the game's HOW TO
         PLAY)
   - [x] carried over: the window, the video settings, the sound, the controls, the EEPROM, save states, fast
-        forward, free play, the high scores kept (hiscore.c: ESP Ra.De.'s table), replays (replay.c: its stage,
-        loop and character), MAME's cheat files, the main and options menus (in the port's own font: ESP Ra.De.'s
+        forward, free play, the high scores kept (hiscore.c: ESP Ra.De.'s table), replays (replay.c: its stage and
+        character), MAME's cheat files, the main and options menus (in the port's own font: ESP Ra.De.'s
         text is sprites), the window icon (tools/make_icon.py: recoloured); it compiles (gcc); built and played
         on Windows by the owner
   - [ ] the menus' sounds chosen by ear (ui_sound.c: the player select's cursor, a game's start, the continue's
@@ -171,8 +171,18 @@ full, so no label or value may run into another.
   - [x] the hitbox and the bullets' points (GAME OPTIONS > HITBOX, BULLETS: hitbox.c, from the game's own test
         func_005E8E) and the port's own cheats, P1 / P2 INVINCIBLE (own_cheats.c: $102748 held), 04-12-2026. No AURA:
         ESP Ra.De. has no laser aura (the guard barrier's boxes, its own test at src/game_01.c's 5071, maybe later)
-  - [ ] DoDonPachi Recomp's parts made for ESP Ra.De. (later.c holds them as nothing): training, achievements,
-        statistics, --playtest
+  - [x] ESP Ra.De. has one loop (05-12-2026): $1011F0, taken for the loop, counts the games begun since the board
+        was switched on, so from the third game the panels lost the stage and replays were listed at the wrong
+        stage. Stages are now 1-6 (ST1-ST6) everywhere; the stages file's old second half folded into the first
+  - [x] achievements and statistics (05-12-2026: game_watch.c, achievements.c, stats.c): 20 achievements of ESP
+        Ra.De.'s own, the totals, records, each stage and each esper; checked headless with tests/player.h's games
+        (an INVINCIBLE one clearing all six stages, a mortal one losing lives and continuing)
+  - [ ] training (owner: the stage order matters: a stage played first is not the same as when it is played
+        second or third, its enemies and bullets harder later; ESP Ra.De.'s order also starts with the esper's own
+        stage, $102566). To decide: training by the stage's place in the order (2nd, 3rd, ...) with the stage
+        chosen from those that can be there, or by the stage with its place chosen; a place reached in real play
+        (a save state from a game) is the surest way to get each stage as it is at that place
+  - [ ] --playtest
   - [x] the player's README for the release (ports/sdl2/release/README.txt: ESP Ra.De.'s controls, features and
         files), and tools/make_release.ps1 / .sh (ESPRaDe-<version>-win64.zip, -linux-x64.tar.gz), 04-12-2026
 - [ ] The Japanese versions

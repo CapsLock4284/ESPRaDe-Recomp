@@ -12,9 +12,11 @@
  *               playing, 8 the continue's count down and the game over; 0 the warning, the ending and the ranking
  *      $102409  $80 when no game is being played (the attract mode, the title), 0 in a game
  *      $10240C  the continue's state (a word: 1 counting down, 2 continued)    $10240D the players in the game
- *      $1025A6  the stage of the loop, 0-5 (6: the ending)    $102566 its map (the order of stages 2 and 3 differs
- *               between the loops)    $102564 how far into it
- *      $1011F0  the loop, 1 or 2 (a game started after the ending is the second loop's)
+ *      $1025A6  the stage, 0-5 in the order played (6: the ending, after the last)    $102566 which stage it is (its
+ *               own number, 0-5: the first played is the character's own, from $10125C as the game begins, and the
+ *               order of the first three differs with it)    $102564 how far into it
+ *      $1011F0  the games begun since the board was switched on (one more at each player select's end: 05-12-2026,
+ *               a game over and a new game raise it as the ending does; ESP Ra.De. has one loop, no second)
  *      $10125C / $10125E  the players' characters (0 Yusuke Sagami, 1 J-B 5th, 2 Irori Mimasaka): the player
  *               select's cursor, kept
  *      $1022E4 / $1022E8  the scores (BCD longs, as the game counts them: shown with a 0 after)    $1022EC the HIGH
@@ -56,7 +58,8 @@
 #define GM_MODE         0x10240Au
 #define GM_NO_GAME      0x102409u   /* (a byte: bit 7) */
 #define GM_STAGE        0x1025A6u
-#define GM_LOOP         0x1011F0u
+#define GM_GAMES        0x1011F0u   /* (the games begun: not a loop) */
+#define GM_STAGE_MAP    0x102566u
 #define GM_CHARACTER_1  0x10125Cu
 #define GM_SCORE_1      0x1022E4u
 #define GM_HIGH         0x1022ECu
@@ -119,12 +122,13 @@ static inline uint32_t gm_record(int player)
 	return GM_RECORD_1 + GM_RECORD_STEP * (uint32_t)player;
 }
 
-/* the stage being played, 0-11 (loop * 6 + stage), or -1 (the ending, no game) */
+/* the stage being played, 0-5 in the order played, or -1 (the ending). (It was loop * 6 + stage, with $1011F0
+   taken for a loop: the third game since the board was switched on had no stage then; 05-12-2026) */
 static inline int gm_area(void)
 {
-	const unsigned stage = gm_word(GM_STAGE), loop = gm_word(GM_LOOP);
+	const unsigned stage = gm_word(GM_STAGE);
 
-	return stage < 6u && loop >= 1u && loop <= 2u ? (int)((loop - 1u) * 6u + stage) : -1;
+	return stage < 6u ? (int)stage : -1;
 }
 
 #endif

@@ -10,7 +10,8 @@
  *    has no layer of ASCII tiles), here also twice as large. Every panel is laid out for any width from WIDGET_W to
  *    WIDGET_MAX_W: text against the panel's sides or centred, bars and the graph as wide as it is.
  *    The stages' file: "ESSTGB01", then 12 scores (little-endian longs, as the game counts the score: without its last
- *    digit), area 1-1 ... 1-6, 2-1 ... 2-6; 0 none yet.
+ *    digit), the 6 stages in the order played, then 6 more no longer used (0.1.x's "second loop", kept: each folded
+ *    into its stage as the file is read, the better of the two); 0 none yet.
  */
 #include "widgets.h"
 #include "file_save.h"
@@ -47,8 +48,9 @@
 /* the high score table's places as the graph marks them: #1 ... #5 */
 static const uint32_t rank_colours[5] = { GOLD, MAGENTA, ORANGE, GREEN, CYAN };
 
-#define STAGES      6           /* in a loop */
-#define AREAS       12
+#define STAGES      6           /* in the game, in the order played */
+#define AREAS       12          /* (the file's: 6 more, from when a second game since the switch-on was taken for a
+                                   second loop; folded into the first 6 as it is read) */
 
 static bool attract_seen;      /* the attract mode, the title or the player select seen since the reset: before it,
                                    the game's memory is still being set up (its warning) */
@@ -170,6 +172,13 @@ const char *widgets_open(const char *path)
 		const uint8_t *const at = data + sizeof(stages_magic) + 4 * area;
 
 		best[area] = (uint32_t)at[0] | (uint32_t)at[1] << 8 | (uint32_t)at[2] << 16 | (uint32_t)at[3] << 24;
+	}
+	for (int area = 0; area < STAGES; area++)
+	{
+		/* (a "second loop" stage of 0.1.x's: the same stage, in another game) */
+		if (best[area + STAGES] > best[area])
+			best[area] = best[area + STAGES];
+		best[area + STAGES] = 0;
 	}
 	return NULL;
 }
@@ -947,7 +956,7 @@ static void difference(char *out, size_t size, uint32_t made, uint32_t against, 
 	snprintf(out, size, "%c%s", made > against ? '+' : '-', value);
 }
 
-/* the stages of the loop being played, one under the other: each finished one's score and how it went against the
+/* the game's six stages, one under the other: each finished one's score and how it went against the
    best for that stage before it (a new best in gold), the one being played as it goes (against its best so far),
    those to come dim */
 static void draw_stages(panel *p, const widgets_view *v)
@@ -961,7 +970,7 @@ static void draw_stages(panel *p, const widgets_view *v)
 		const uint32_t made = v->stages[stage].made, against = v->stages[stage].best;
 		char label[16], value[32], text[40];
 
-		snprintf(label, sizeof(label), "%d-%d", v->loop_shown + 1, stage + 1);
+		snprintf(label, sizeof(label), "ST%d", stage + 1);
 		if (v->stages[stage].state == WIDGET_STAGE_LIVE)
 		{
 			put_text(p, 8, y, label, YELLOW, 1);
@@ -1023,7 +1032,7 @@ static void draw_right(panel *p)
 	frame_panel(p, "SCORE");
 	/* the stage */
 	if (v.on && run.area >= 0)
-		snprintf(text, sizeof(text), "STAGE %d-%d", run.area / STAGES + 1, run.area % STAGES + 1);
+		snprintf(text, sizeof(text), "STAGE %d", run.area + 1);
 	else
 		snprintf(text, sizeof(text), "STAGE -");
 	put_text(p, 8, 20, text, v.on ? WHITE : DIM, 1);
@@ -1253,10 +1262,10 @@ void widgets_view_now(widgets_view *v)
 	memcpy(v->marks, run.stage_marks, sizeof(v->marks));
 	v->next_extend = run.on ? next_extend(player) : 0u;
 	v->clear_bonus = run.on ? clear_bonus(player) : 0u;
-	v->loop_shown = run.on && run.area >= 0 ? run.area / STAGES : run.on && run.done[STAGES] ? 1 : 0;
+	v->loop_shown = 0;    /* (one loop: widgets.h) */
 	for (int stage = 0; stage < STAGES; stage++)
 	{
-		const int area = v->loop_shown * STAGES + stage;
+		const int area = stage;
 
 		if (run.on && area == run.area && in_game())
 		{

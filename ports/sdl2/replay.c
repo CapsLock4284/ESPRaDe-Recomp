@@ -7,7 +7,7 @@
  *    license:BSD-3-Clause
  *    The file (little endian):
  *      "ESREPLAY", the format (16 bits: 2; 1 before 25-11-2026, still played), the port's version (16 bytes), the date (20 bytes, "2026-11-18 18:40"),
- *      player 1's best score (32), the stage reached (8: 0-11, loop * 6 + stage), the character (8: 0 Yusuke, 1 J-B 5th,
+ *      player 1's best score (32), the stage reached (8: 0-5; the replays of 0.1.x up to 11: shown as % 6), the character (8: 0 Yusuke, 1 J-B 5th,
  *      2 Irori), 0 (8: DoDonPachi's style), its end (8: 1 a game over, 2 all clear: the ending), the game's first frame
  *      (32: its player select), the frames in all (32)
  *      the run's start: the slowdown (8: 1 on), the game's version (8), the high score table put back (8: 1), the VBLANK
@@ -45,8 +45,7 @@
 #define CHECK_EVERY 600u        /* frames between checks (about 10 seconds) */
 #define GAME_MODE   0x10240Au   /* $B the player select, 7 playing, 8 the continue's count down */
 #define SCORE       0x1022E4u   /* player 1's (BCD long, as the game counts it: shown with a 0 after) */
-#define STAGE       0x1025A6u   /* the stage of the loop, 0-5 (6: the ending) */
-#define LOOP        0x1011F0u   /* the loop, 1 or 2 (a game after the ending is the second loop's) */
+#define STAGE       0x1025A6u   /* the stage, 0-5 in the order played (6: the ending) */
 #define SHIP        0x10125Cu   /* player 1's character, 0-2: Yusuke, J-B 5th, Irori */
 #define EXTENSION   ".esreplay"
 
@@ -151,7 +150,7 @@ bool replay_after_frame(void)
 		return false;
 	if (mode == 7u || mode == 8u)
 	{
-		const unsigned stage = word(STAGE), loop = word(LOOP) - 1u;
+		const unsigned stage = word(STAGE);
 
 		if (!rec.played)
 		{
@@ -161,10 +160,10 @@ bool replay_after_frame(void)
 		rec.played = true;
 		if (bcd_long(SCORE) > rec.score)
 			rec.score = bcd_long(SCORE);
-		if (stage < 6u && loop < 2u && (int)(loop * 6u + stage) > rec.stage)
-			rec.stage = (int)(loop * 6u + stage);
+		if (stage < 6u && (int)stage > rec.stage)
+			rec.stage = (int)stage;
 		if (stage == 6u)
-			rec.all_clear = true;    /* (the loop's last stage cleared: the ending) */
+			rec.all_clear = true;    /* (the last stage cleared: the ending) */
 		return false;
 	}
 	if (mode == 0xBu)

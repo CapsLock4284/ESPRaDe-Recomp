@@ -8,11 +8,11 @@ Cave's 68000 board. It is the third game of the family, after
 
 **Status: early, playable.** The whole program translates to C (1,844 routines), builds on Cave68kSDK and plays
 in a window with its sound, and it runs exactly as the original does on MAME's 68000 core, slowdown and all
-(checked frame by frame: 300,000 VBLANKs kept from harm, the first loop to its end and the second into its 5th
-stage, and 120,000 each losing lives and continuing, and with two players). The window port is DoDonPachi Recomp's:
-its options menu (Escape, or the gamepad's View button), a main menu with replays, high scores kept, free play, the
-arcade's difficulty from the menu, and side panels made for ESP Ra.De. (the esper's power and barrier, the cubes,
-the score multiplier; see `TODO.md` for what is still to come: training, achievements, statistics).
+(checked frame by frame: 300,000 VBLANKs kept from harm, a whole game to its end and a second game into its
+5th stage, and 120,000 each losing lives and continuing, and with two players). The window port is DoDonPachi Recomp's:
+its options menu (Escape, or the gamepad's View button), a main menu with replays, achievements and statistics, high
+scores kept, free play, the arcade's difficulty from the menu, and side panels made for ESP Ra.De. (the esper's power
+and barrier, the cubes, the score multiplier; see `TODO.md` for what is still to come: training).
 
 You need your own ROM set: MAME's `esprade` (World, 1998 4/22 International Ver.). No ROMs, and nothing extracted
 from them, are part of this repository.
@@ -89,12 +89,12 @@ cmake --build build/linux -j                          # build/bin-linux/esprade
 On its first run the game reads the ROM set from `rom/` (or asks for it to be dropped on its window) and keeps its
 contents in `esprade.dat` beside the program; it reads that from then on.
 
-The window port has DoDonPachi Recomp's window and video settings, sound, controls (keys and gamepads, remappable),
-the EEPROM, save states, fast forward, free play, the high scores kept, replays, MAME's cheat files and the main and
-options menus, the side panels (below), the hitbox and bullet points, and P1 / P2 INVINCIBLE. Not yet for ESP Ra.De.
-(`ports/sdl2/later.c`): training, achievements, statistics and `--playtest`, and the test mode's settings other than
-the difficulty (GAME OPTIONS > DIFFICULTY). Controls: Z button A (the shot), X button B (the laser), C button C (the
-guard barrier), V autofire, 1 start, 5 coin, F2 the test switch; Esc the menu.
+The window port has DoDonPachi Recomp's window and video settings, sound, controls (keys and gamepads, remappable), the
+EEPROM, save states, fast forward, free play, the high scores kept, replays, MAME's cheat files and the main and options
+menus, the side panels (below), the hitbox and bullet points, P1 / P2 INVINCIBLE, and 20 achievements and lifetime
+statistics of ESP Ra.De.'s own (below). Not yet for ESP Ra.De. (`ports/sdl2/later.c`): training and `--playtest`, and
+the test mode's settings other than the difficulty (GAME OPTIONS > DIFFICULTY). Controls: Z button A (the shot), X
+button B (the laser), C button C (the guard barrier), V autofire, 1 start, 5 coin, F2 the test switch; Esc the menu.
 
 The side panels (SETTINGS > GRAPHICS > SIDE PANELS: CLASSIC, GADGETS or OFF), on a screen wider than the game, read
 the game's memory and never touch it. Left: the esper (the character, the shot's and the sub weapon's power level and
@@ -103,8 +103,14 @@ higher), the score multiplier (x2 up to x16) and its time running out, and the b
 slowdown, the bullets on screen and their last 5 seconds); the controls under them (in GADGETS, on the right). Right:
 the score chasing the high score table, the next extra life, the all clear bonus as it stands now (1,000,000 a life,
 and more for the barrier's energy and the cubes counted), a graph of the score, the last points scored with the
-multiplier they had, and the loop's six stages against your best for each (kept in `esprade.stages`, from clean games
+multiplier they had, and the six stages against your best for each (kept in `esprade.stages`, from clean games
 only: no cheat, no save state, the slowdown on). Save states keep the panels' measures with them.
+
+Achievements and statistics (main menu > ACHIEVEMENTS, STATISTICS), from the same clean games: 20 goals of ESP Ra.De.'s
+own (the stages, a one credit clear, no miss, no barrier, 200 and 400 cubes, the multiplier at x8 and x16, the score,
+full power, the hidden 1UP, two players, stage 1 with each esper, ...), shown as they are earned and kept in
+`esprade.achievements`; and totals and records (games, play time, stages cleared, deaths, barriers, cubes, best score,
+best multiplier, longest life, each stage and each esper) in `esprade.stats`.
 
 Autofire, as MAME's (many players use it for this game rather than the test mode's own): while the autofire button
 is held (V, or Y on a gamepad), button A is pressed for AUTOFIRE ON frames, then let go for AUTOFIRE OFF frames, over

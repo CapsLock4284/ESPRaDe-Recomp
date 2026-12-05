@@ -10,8 +10,7 @@
  *    each for a player in play (the game's mode 7 or 8), after every frame (cave/cheats.h's cheats_apply):
  *      $10270A / $10275A the espers' records: +0 bit 15 in play; +$3E (byte) the time without harm, counted down
  *        after a life (from 239), and set by the game for a while at other times (120 as the cubes reach their mark)
- *    Held at $80, as the checks' INVINCIBLE=1 (tests/slowdown_check, cref_timed: through the first loop and into the
- *    second, the same as the original on MAME's 68000 at every frame); a higher value of the game's own is left alone.
+ *    Held at $80, as the checks' INVINCIBLE=1 (tests/slowdown_check, cref_timed: a whole game and into a second one, the same as the original on MAME's 68000 at every frame); a higher value of the game's own is left alone.
  */
 #include "own_cheats.h"
 #include "game_memory.h"

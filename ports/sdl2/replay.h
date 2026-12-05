@@ -45,10 +45,10 @@ typedef struct
 	char file[256];             /* its name in the folder */
 	char date[20];              /* "2026-11-18 18:40" */
 	uint32_t score;             /* player 1's best (as the game counts it: shown with a 0 after) */
-	int stage;                  /* the furthest stage reached, 0-11 (loop * 6 + stage) */
+	int stage;                  /* the furthest stage reached, 0-5 in the order played */
 	int ship;                   /* the character, 0-2: Yusuke, J-B 5th, Irori */
 	bool laser;                 /* (DoDonPachi's style: false) */
-	bool all_clear;             /* the loop's last stage cleared: its ending */
+	bool all_clear;             /* the last stage cleared: the ending */
 	uint32_t frames;            /* the game's frames, from its player select */
 } replay_info;
 

@@ -295,7 +295,7 @@ static const char *stage_name(int area)
 {
 	static char text[16];
 
-	snprintf(text, sizeof(text), "%d-%d", area / 6 + 1, area % 6 + 1);
+	snprintf(text, sizeof(text), "ST%d", area % 6 + 1);
 	return text;
 }
 
@@ -582,7 +582,7 @@ static void draw_score(gcanvas *c, const widgets_view *v, float x, float y, floa
 	if (v->showing)
 		for (int stage = 0; stage < 6; stage++)
 			if (v->stages[stage].state == WIDGET_STAGE_LIVE)
-				snprintf(text, sizeof(text), "STAGE %s", stage_name(v->loop_shown * 6 + stage));
+				snprintf(text, sizeof(text), "STAGE %d", stage + 1);
 	b = gadget(c, x, y, w, h, "SCORE", text[0] ? text : NULL);
 	if (chrome_pass)
 		return;
@@ -640,14 +640,14 @@ static void draw_stages(gcanvas *c, const widgets_view *v, float x, float y, flo
 	char title[32];
 	body b;
 
-	snprintf(title, sizeof(title), "STAGES \x80 LOOP %d", v->loop_shown + 1);
+	snprintf(title, sizeof(title), "STAGES");
 	b = gadget(c, x, y, w, h, title, two_lines ? NULL : "VS YOUR BEST");
 	if (chrome_pass)
 		return;
 	for (int stage = 0; stage < 6; stage++)
 	{
 		const float line = two_lines ? 12.4f : 8.4f, top = b.y + (float)stage * line;
-		const int area = v->loop_shown * 6 + stage, state = v->stages[stage].state;
+		const int area = stage, state = v->stages[stage].state;
 		const uint32_t made = v->stages[stage].made, best = v->stages[stage].best;
 		char score[40], note[48];
 		uint32_t label_colour = LABEL, score_colour = NUMBER, note_colour = LABEL;

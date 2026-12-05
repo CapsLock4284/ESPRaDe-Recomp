@@ -133,11 +133,11 @@ if(SDL2_FOUND)
 	# names from CAVE_PORT_FOLDER and CAVE_PORT_STEM)
 	set(CAVE_PORT_KIT runtime/port/paths.c runtime/port/updater.c runtime/port/crt.c runtime/port/scaler.c
 		runtime/port/layer_filter.c runtime/port/file_save.c runtime/port/gadget_canvas.c)
-	# (later.c: DoDonPachi Recomp's training, achievements, statistics and playtest, not yet made for ESP Ra.De.:
-	# nothing for now)
+	# (later.c: DoDonPachi Recomp's training and playtest, not yet made for ESP Ra.De.: nothing for now)
 	add_executable(esprade WIN32 ports/sdl2/main.c ports/sdl2/settings.c ports/sdl2/pads.c ports/sdl2/rom_drop.c
 		ports/sdl2/crash_log.c ports/sdl2/menu.c ports/sdl2/hiscore.c ports/sdl2/replay.c ports/sdl2/ui_sound.c
 		ports/sdl2/widgets.c ports/sdl2/gadgets.c ports/sdl2/hitbox.c ports/sdl2/own_cheats.c ports/sdl2/later.c
+		ports/sdl2/game_watch.c ports/sdl2/achievements.c ports/sdl2/stats.c
 		${CAVE_PORT_KIT})
 	target_include_directories(esprade PRIVATE runtime/port)
 	target_link_libraries(esprade PRIVATE esprade_game ${ESPRADE_SDL2})

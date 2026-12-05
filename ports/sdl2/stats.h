@@ -1,13 +1,13 @@
 /**
  *    Name:        stats.h
- *    Description: lifetime statistics: totals and records across every arcade game played, kept in ddonpach.stats
+ *    Description: lifetime statistics: totals and records across every arcade game played, kept in esprade.stats
  *                 beside the program and shown on the main menu's STATISTICS page
  *    Version:     0.1.0 (draft)
  *    Created:     18-11-2026
+ *    Modified:    05-12-2026
  *
- *    NOT YET MADE FOR ESP RA.DE.: DoDonPachi Recomp's header as it is, its functions nothing for now (later.c)
  *    license:BSD-3-Clause
- *    DonPachi Recomp's (ports/sdl2/stats.h), with DoDonPachi's own. From the game watched (game_watch.h): the same
+ *    DoDonPachi Recomp's (ports/sdl2/stats.h), with ESP Ra.De.'s own (stats.c). From the game watched (game_watch.h): the same
  *    games count as for the achievements. Saved as each stage and each game ends, every minute of play, and as the
  *    program closes.
  */

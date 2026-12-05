@@ -1332,7 +1332,7 @@ static void score_with_commas(uint32_t value, char *out, size_t size)
 static void slot_describe(int slot)
 {
 	static const char *const characters[3] = { "YUSUKE", "J-B 5TH", "IRORI" };
-	const unsigned mode = gm_word(GM_MODE), stage = gm_word(GM_STAGE), loop = gm_word(GM_LOOP);
+	const unsigned mode = gm_word(GM_MODE), stage = gm_word(GM_STAGE);
 	const char *const character = characters[gm_word(GM_CHARACTER_1) % 3u];
 	const bool playing = mode == GM_MODE_PLAY || mode == GM_MODE_CONTINUE;
 	char where[16], score[24];
@@ -1341,8 +1341,8 @@ static void slot_describe(int slot)
 
 	if (!playing)
 		snprintf(where, sizeof(where), "NO GAME");
-	else if (stage < 6u && loop >= 1u && loop <= 2u)
-		snprintf(where, sizeof(where), "%u-%u", loop, stage + 1u);
+	else if (stage < 6u)
+		snprintf(where, sizeof(where), "ST%u", stage + 1u);
 	else
 		snprintf(where, sizeof(where), "ALL");    /* (the ending) */
 	score_with_commas(gm_bcd(GM_SCORE_1), score, sizeof(score));
@@ -1353,7 +1353,10 @@ static void slot_describe(int slot)
 	snprintf(slots[slot].made, sizeof(slots[slot].made), "%s", slots[slot].name);
 	slots[slot].named = false;
 	snprintf(slots[slot].detail[0], sizeof(slots[slot].detail[0]), "%s", playing ? character : "");
-	snprintf(slots[slot].detail[1], sizeof(slots[slot].detail[1]), playing ? "STAGE %s" : "%s", where);
+	if (playing && stage < 6u)
+		snprintf(slots[slot].detail[1], sizeof(slots[slot].detail[1]), "STAGE %u", stage + 1u);
+	else
+		snprintf(slots[slot].detail[1], sizeof(slots[slot].detail[1]), "%s", playing ? "ALL CLEAR" : where);
 	snprintf(slots[slot].detail[2], sizeof(slots[slot].detail[2]), "SCORE %s", score);
 	if (local)
 		snprintf(slots[slot].detail[3], sizeof(slots[slot].detail[3]), "SAVED %02d:%02d", local->tm_hour,
