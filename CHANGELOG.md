@@ -2,7 +2,7 @@
 
 What has changed in each release of ESP Ra.De. Recomp, newest first.
 
-## Unreleased
+## v0.2.0 (2026-12-05)
 
 ### Added
 - **The Japanese version** (main menu > VERSION: JAPAN): MAME's espradej (1998 4/21), its own program translated
