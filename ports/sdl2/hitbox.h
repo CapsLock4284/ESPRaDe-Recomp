@@ -1,27 +1,23 @@
 /**
  *    Name:        hitbox.h
- *    Description: the ships' hitboxes shown over the picture (a white glowing dot, the box the game itself tests the
- *                 enemies' bullets against), and the laser's aura (the box around the ship where the laser hits
- *                 enemies close up)
+ *    Description: the espers' hitboxes shown over the picture (a white glowing dot, the box the game itself tests the
+ *                 enemies' bullets against), and the enemies' bullets' points
  *    Version:     0.1.0 (draft)
  *    Created:     18-11-2026
+ *    Modified:    04-12-2026
  *
- *    NOT YET MADE FOR ESP RA.DE.: DoDonPachi Recomp's header as it is, its functions nothing for now (later.c)
  *    license:BSD-3-Clause
- *    DonPachi Recomp's (ports/sdl2/hitbox.h), made again for DoDonPachi. The game's tests (func_0057EE, run for each
- *    ship from 005790): a bullet's point (the bullets from $106CB6, $40 bytes each: the first 225 in the first loop,
- *    245 in the second, five a pass of its loop) against the ship's box, from its record (player 1 at $102C8C,
- *    player 2 at $102CCC): position +06 (along the board's x: up the cabinet's screen) and +08 (the board's y:
- *    across it), in 64ths of a pixel; the box reaches +10 above +06 and +12 below it, +14 above +08 and +16 below it
- *    (narrower as the ship banks). A ship is in play while bit 15 of its word +00 is set.
- *    The aura: a hit record of its own for each ship (player 1's at $103BAE, player 2's at $103ECE: the same layout,
- *    in play (bit 15 of +00) while the laser is fired), at the ship's position: on the owner's PC's type A shot it
- *    reaches 56 pixels ahead of the ship, 16 behind and 16 to each side; its own sizes are read each frame.
- *    The bullets (BULLETS): each one's point, +06 and +08 as the ship's, drawn while its +00 has bit 15 (in play) and
- *    none of bits 14, 12 and 8 (the test's mask: $51 on the top byte; a bullet with one of them is passed over).
- *    The sprites shown are two frames behind the game's memory (three with arcade timing: measured, the ship's sprite
- *    against its record), so what is drawn is the boxes of the frame the ship shown is from. A box is drawn only while
- *    the ship's own sprite (its code, the record's +04) is in the sprite bank shown, near it, during play.
+ *    DoDonPachi Recomp's, made again for ESP Ra.De. The game's test (func_005E8E, for each esper in play: its callers
+ *    in src/game_01.c): a bullet's point (the bullets from $106E5C, $40 bytes each: 201 of them, 301 while
+ *    $10DC7A is set, five a pass of its loop) against the esper's box, from its record (player 1 at $10270A, player 2
+ *    at $10275A): position +02 (along the board's x: up the cabinet's screen) and +04 (the board's y:
+ *    across it), in 64ths of a pixel; the box reaches +10 above +02 and +12 below it, +14 above +04 and +16 below it
+ *    (seen: 4 and 3 pixels, 1 and 3: a box of about 8 x 5). An esper is in play while bit 15 of its word +00 is set.
+ *    The bullets (BULLETS): each one's point, +02 and +04 as the esper's, drawn while its +00 has bit 15 (in play)
+ *    and none of bits 14, 12, 11 and 8 (the test's mask: $59 on the top byte; a bullet with one of them is passed
+ *    over). Checked on the test player's pictures: the box on the esper's middle, the points on the bullets.
+ *    The sprites shown are two frames behind the game's memory (three with arcade timing, as DoDonPachi's), so what
+ *    is drawn is the boxes of the frame the esper shown is from. No aura: ESP Ra.De. has no laser aura.
  */
 #ifndef ESPRADE_HITBOX_H
 #define ESPRADE_HITBOX_H

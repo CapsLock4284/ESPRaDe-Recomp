@@ -4,7 +4,11 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+- **HITBOX and BULLETS** (GAME OPTIONS, as DoDonPachi Recomp's): your esper's real hitbox (about 8 x 5 pixels, the
+  box the game itself tests bullets against) and the one point of each enemy bullet it tests.
+- **P1 INVINCIBLE and P2 INVINCIBLE**: the game's own cheats on the CHEATS page, without MAME's cheat file (nothing
+  can hit that player). A game with a cheat on counts for nothing, as with the others.
 
 ## v0.1.1 (2026-12-04)
 

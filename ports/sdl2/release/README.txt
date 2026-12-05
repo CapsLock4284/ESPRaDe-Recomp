@@ -92,6 +92,10 @@ FEATURES
     BY LAYER runs it on each of the game's layers and its sprites on their own,
     so sprite outlines stay clean against the background
   - Save states, fast forward, scanlines, borderless or exclusive full screen
+  - Hitbox display (GAME OPTIONS > HITBOX): your esper's real hitbox (much
+    smaller than the character)
+  - Bullet points (GAME OPTIONS > BULLETS): the one point of each enemy bullet
+    the game tests; a bullet hits only when that point is inside your hitbox
   - High scores kept between sessions (not while cheats or save states were used)
   - Replays (main menu > REPLAYS): every arcade game is recorded; when it ends
     you're asked whether to save it (in the replays folder). Watch or delete
@@ -106,8 +110,10 @@ FEATURES
 
 CHEATS
 ------
-For cheats, add MAME's cheat file for ESP Ra.De. (not included here); the cheats
-page (SETTINGS > GAME OPTIONS > CHEATS) lists its cheats:
+The cheats page (SETTINGS > GAME OPTIONS > CHEATS) has the game's own:
+P1 INVINCIBLE and P2 INVINCIBLE (nothing can hit that player). For more cheats,
+add MAME's cheat file for ESP Ra.De. (not included here); its cheats are listed
+after the game's own:
   1. Download MAME's cheat collection, cheat.7z (from Pugsy's Cheats,
      https://www.mamecheat.co.uk).
   2. Open it with 7-Zip and take out esprade.xml.

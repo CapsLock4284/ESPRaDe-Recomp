@@ -1,21 +1,19 @@
 /**
  *    Name:        later.c
  *    Description: the parts of DoDonPachi Recomp's port not yet made for ESP Ra.De., as nothing: the achievements,
- *                 the statistics, training, the hitbox, the port's own cheats and --playtest. Each needs the game's
- *                 memory watched its own way (game_memory.h has what is known so far); their headers are DoDonPachi
- *                 Recomp's, kept so the port around them stays the same
+ *                 the statistics, training and --playtest. Each needs the game's memory watched its own way
+ *                 (game_memory.h has what is known so far); their headers are DoDonPachi Recomp's, kept so the port
+ *                 around them stays the same
  *    Version:     0.1.0 (draft)
  *    Created:     28-11-2026
  *    Modified:    04-12-2026
  *
  *    license:BSD-3-Clause
- *    The menus don't offer them (menu.c), and the settings' hitbox, aura and bullets are always off (main.c). The
- *    side panels are made (widgets.c, gadgets.c: 04-12-2026).
+ *    The menus don't offer them (menu.c). Made since: the side panels (widgets.c, gadgets.c), the hitbox and the
+ *    bullets' points (hitbox.c) and the port's own cheats (own_cheats.c), 04-12-2026; the aura has none (main.c).
  */
 #include "achievements.h"
 #include "game_watch.h"
-#include "hitbox.h"
-#include "own_cheats.h"
 #include "playtest.h"
 #include "stats.h"
 #include "training.h"
@@ -39,16 +37,6 @@ bool achievements_goal(int index, achievement_goal *out) { (void)index; (void)ou
 game_watch_state game_watch;
 void game_watch_frame(bool counts) { (void)counts; }
 void game_watch_reset(void) { memset(&game_watch, 0, sizeof(game_watch)); }
-
-/* ---- hitbox.h ---- */
-void hitbox_record(void) {}
-void hitbox_draw(uint32_t *picture, int frames_ago, bool hitboxes, bool auras, bool bullets)
-{
-	(void)picture; (void)frames_ago; (void)hitboxes; (void)auras; (void)bullets;
-}
-
-/* ---- own_cheats.h ---- */
-void own_cheats_add(void) {}
 
 /* ---- playtest.h ---- */
 bool playtest_choose(const char *which) { (void)which; return false; }

@@ -1,11 +1,10 @@
 /**
  *    Name:        own_cheats.h
- *    Description: the port's own cheats for DoDonPachi (as DonPachi Recomp's): invincibility for each player, on
+ *    Description: the port's own cheats for ESP Ra.De. (as DoDonPachi Recomp's): invincibility for each player, on
  *                 the CHEATS page with or without MAME's cheat file (whose cheats come after them when it is there)
  *    Version:     0.1.0
  *    Created:     18-11-2026
  *
- *    NOT YET MADE FOR ESP RA.DE.: DoDonPachi Recomp's header as it is, its functions nothing for now (later.c)
  *    license:BSD-3-Clause
  */
 #ifndef OWN_CHEATS_H

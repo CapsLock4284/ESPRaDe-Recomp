@@ -168,8 +168,11 @@ full, so no label or value may run into another.
     - [x] the mark reached (the owner's second replay, 04-12-2026): at 200 the mark goes to 300 and the whole counter
           runs down into the barrier, one cube every 2 frames (200 to 0 in about 7 seconds), the barrier's energy
           rising as it goes; the panels' INTO THE BARRIER shown all through it
+  - [x] the hitbox and the bullets' points (GAME OPTIONS > HITBOX, BULLETS: hitbox.c, from the game's own test
+        func_005E8E) and the port's own cheats, P1 / P2 INVINCIBLE (own_cheats.c: $102748 held), 04-12-2026. No AURA:
+        ESP Ra.De. has no laser aura (the guard barrier's boxes, its own test at src/game_01.c's 5071, maybe later)
   - [ ] DoDonPachi Recomp's parts made for ESP Ra.De. (later.c holds them as nothing): training, achievements,
-        statistics, the hitbox, the port's own cheats, --playtest
+        statistics, --playtest
   - [x] the player's README for the release (ports/sdl2/release/README.txt: ESP Ra.De.'s controls, features and
         files), and tools/make_release.ps1 / .sh (ESPRaDe-<version>-win64.zip, -linux-x64.tar.gz), 04-12-2026
 - [ ] The Japanese versions

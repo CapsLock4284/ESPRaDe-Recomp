@@ -1939,8 +1939,8 @@ int main(int argc, char **argv)
 	if (!settings_path[0])
 		snprintf(settings_path, sizeof(settings_path), "%sesprade.ini", paths_folder());
 	problem = settings_load(&file_options, settings_path, &settings_written);
-	/* (not yet for ESP Ra.De.: later.c) */
-	file_options.hitbox = file_options.aura = file_options.bullets = false;
+	/* (ESP Ra.De. has no laser aura: hitbox.c) */
+	file_options.aura = false;
 	options = file_options;    /* (the command line goes over it, for this run only) */
 	if (problem)
 	{
