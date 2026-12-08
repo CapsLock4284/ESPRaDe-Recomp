@@ -7,7 +7,7 @@
  *    license:BSD-3-Clause
  *    The file (little endian):
  *      "ESREPLAY", the format (16 bits: 2; 1 before 25-11-2026, still played), the port's version (16 bytes), the date (20 bytes, "2026-11-18 18:40"),
- *      player 1's best score (32), the stage reached (8: 0-5; the replays of 0.1.x up to 11: shown as % 6), the character (8: 0 Yusuke, 1 J-B 5th,
+ *      the best score (32: either player's), the stage reached (8: 0-5; the replays of 0.1.x up to 11: shown as % 6), the character (8: 0 Yusuke, 1 J-B 5th,
  *      2 Irori), 0 (8: DoDonPachi's style), its end (8: 1 a game over, 2 all clear: the ending), the game's first frame
  *      (32: its player select), the frames in all (32)
  *      the run's start: the slowdown (8: 1 on), the game's version (8), the high score table put back (8: 1), the VBLANK
@@ -43,10 +43,13 @@
 
 #define FORMAT      2u    /* (2 from 25-11-2026: the VBLANK early; 1 played with it off) */
 #define CHECK_EVERY 600u        /* frames between checks (about 10 seconds) */
-#define GAME_MODE   0x10240Au   /* $B the player select, 7 playing, 8 the continue's count down */
-#define SCORE       0x1022E4u   /* player 1's (BCD long, as the game counts it: shown with a 0 after) */
+#define GAME_MODE   0x10240Au   /* $B the player select, 7 player 1 playing alone, 6 player 2 alone, 0 both (and
+                                   outside a game: the lives tell), 8 the continue's count down */
+#define LIVES       0x10254Eu   /* player 1's (a word; player 2's at +2) */
+#define SCORE       0x1022E4u   /* player 1's (BCD long, as the game counts it: shown with a 0 after; player 2's
+                                   at +4) */
 #define STAGE       0x1025A6u   /* the stage, 0-5 in the order played (6: the ending) */
-#define SHIP        0x10125Cu   /* player 1's character, 0-2: Yusuke, J-B 5th, Irori */
+#define SHIP        0x10125Cu   /* player 1's character, 0-2: Yusuke, J-B 5th, Irori (player 2's at +2) */
 #define EXTENSION   ".esreplay"
 
 static const char replay_magic[8] = { 'E', 'S', 'R', 'E', 'P', 'L', 'A', 'Y' };
@@ -148,18 +151,22 @@ bool replay_after_frame(void)
 	}
 	if (!rec.on)
 		return false;
-	if (mode == 7u || mode == 8u)
+	/* (a game played: player 1 alone, player 2 alone, or both: mode 0 with lives; as DoDonPachi Recomp's, where a
+	   player 2 joining ended the recording, and player 2's game alone was never one) */
+	if (mode == 7u || mode == 6u || mode == 8u || (mode == 0u && (word(LIVES) || word(LIVES + 2u))))
 	{
 		const unsigned stage = word(STAGE);
 
-		if (!rec.played)
+		if (!rec.played && mode != 8u)
 		{
-			rec.ship = (int)(word(SHIP) % 3u);
+			rec.ship = (int)(word(SHIP + (mode == 6u ? 2u : 0u)) % 3u);
 			rec.laser = false;    /* (ESP Ra.De.'s characters have no style to choose) */
 		}
 		rec.played = true;
 		if (bcd_long(SCORE) > rec.score)
 			rec.score = bcd_long(SCORE);
+		if (bcd_long(SCORE + 4u) > rec.score)
+			rec.score = bcd_long(SCORE + 4u);    /* (the best of the two) */
 		if (stage < 6u && (int)stage > rec.stage)
 			rec.stage = (int)stage;
 		if (stage == 6u)

@@ -71,6 +71,16 @@ full, so no label or value may run into another.
       Burn Alpha/Neo did; OGG/FLAC maybe later): the port seeing which song the game starts and playing the file
       instead, the game itself untouched. The player's own files, never in the repo. DoDonPachi too, if its home
       versions' music is shared the same way
+- [x] **Replays from their own game, not the board's switch-on** (the owner, 07-12-2026, as DoDonPachi Recomp's,
+      after its v0.10.0 and DonPachi Recomp's v0.19.0): main.c's quick_start, on a Start outside a game ($102409 bit
+      7, the attract mode and the ranking; or the mode 4, the title with a credit in; not the test mode, its mode $D
+      with the flag clear) with a credit or free play: the board reset as F3, then run unseen with the port's own
+      coin and Start to the player select, every frame as the main loop's, none drawn. 180 frames (0.03 s); each
+      replay's game then begins at frame 179. Older replays: DoDonPachi Recomp's LOADING THE REPLAY (replay_catch_up,
+      a slice of 14 ms a frame of the window's, none drawn) carried over. And replay.c's game played: the mode 7
+      (player 1 alone), 6 (player 2 alone), 8, or 0 with lives (both), as DoDonPachi Recomp's: player 2's game alone
+      wasn't one, and a player 2 joining ended the recording. Checked headless: five games started at different
+      moments, player 2 alone and joining among them, each replay in step and the same at its end
 
 ## Next
 

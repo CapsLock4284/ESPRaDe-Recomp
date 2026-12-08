@@ -114,7 +114,9 @@ FEATURES
     esper. Only games without cheats or save states count, for both
   - Replays (main menu > REPLAYS): every arcade game is recorded; when it ends
     you're asked whether to save it (in the replays folder). Watch or delete
-    them from the menu, or share the .esreplay files
+    them from the menu, or share the .esreplay files. A replay begins at its
+    own game: pressing Start outside a game restarts the board and goes
+    straight to the player select, so replays are short and load at once
   - Sound (SETTINGS > SOUND): VOLUME for all of it, and MUSIC, EFFECTS and
     VOICES each on their own
   - Updates: as it starts, the game looks for a newer release on GitHub. If

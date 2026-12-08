@@ -2,6 +2,23 @@
 
 What has changed in each release of ESP Ra.De. Recomp, newest first.
 
+## Unreleased
+
+### Changed
+- **Replays begin at their own game** (the owner's idea, as DoDonPachi Recomp's and DonPachi Recomp's): a Start
+  outside a game (the attract mode, the title, the ranking after a game over) now resets the board and takes it
+  straight to the player select, unseen, in a few hundredths of a second, so every game begins from a freshly
+  switched-on board and its replay holds only that short way in. Before, a replay held everything since the game was
+  switched on, so one late in a session took a long while to load (with the window not answering). Now any replay
+  loads at once, however long you've been playing. Older replays still play, the long way, now with LOADING THE
+  REPLAY and how far it has got, the window alive. The high score table carries over as before (with SAVE HIGH SCORES
+  on); the credits you put in are spent on the game.
+
+### Fixed
+- **Replays with player 2**: a game played by player 2 alone was never offered as a replay, and when player 2 joined
+  a game, its replay ended there. Now both are recorded to the real game over (the replay's score the better of the
+  two players').
+
 ## v0.2.0 (2026-12-05)
 
 ### Added
