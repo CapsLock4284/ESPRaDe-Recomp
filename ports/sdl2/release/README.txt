@@ -54,7 +54,7 @@ CONTROLS (change them in SETTINGS > CONTROLS)
   Start           1               2               Start
   Coin            5               6               -
 
-  Esc / gamepad Back     the menu (pause, settings, save states)
+  Esc / gamepad Back     the menu (pause, settings, save states, training)
   F3                     reset the game
   F4                     the arcade's test (service) menu
   F5 / F8                save state / load state (for this session)
@@ -84,6 +84,10 @@ FEATURES
     same moments as the real board, as it counts the 68000's time instruction by
     instruction (checked frame by frame against MAME's 68000).
     GAME OPTIONS > SLOWDOWN turns it off
+  - Training (main menu > TRAINING): any stage from its start or at its boss,
+    by its place in the order (a stage is harder the later it comes), with
+    your choice of esper, power and barrier; RETRY ON MISS goes back to the
+    place a second after a miss, and SPEED slows the game to 50-90% to learn it
   - Side panels on wide screens (SETTINGS > GRAPHICS > SIDE PANELS: CLASSIC or
     GADGETS): your esper's shot and power shot levels, the barrier's energy, the
     cubes counter against its mark, the score multiplier (x2 to x16) and its

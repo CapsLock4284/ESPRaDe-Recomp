@@ -146,7 +146,7 @@ void settings_defaults(settings *s)
 	s->show_fps = false;
 	s->side_panels = PANELS_CLASSIC;
 	s->rotate = ROTATE_NONE;
-	s->training_power = 5;    /* (ON PACE) */
+	s->training_power = 4;    /* (MAX) */
 	s->training_retry = true;
 	s->training_speed = 100;
 	s->sound = true;
@@ -437,40 +437,29 @@ static bool take(settings *s, const char *section, const char *name, char *value
 	if (!SDL_strcasecmp(section, "training"))
 	{
 		if (!SDL_strcasecmp(name, "stage"))
-			return parse_int(value, 0, 12, &s->training_stage);
+			return parse_int(value, 0, 7, &s->training_stage);
 		if (!SDL_strcasecmp(name, "place"))
 		{
-			if (!SDL_strcasecmp(value, "start") || !SDL_strcasecmp(value, "boss")
-					|| !SDL_strcasecmp(value, "true_last_boss"))
+			if (!SDL_strcasecmp(value, "start") || !SDL_strcasecmp(value, "boss"))
 			{
-				s->training_point = !SDL_strcasecmp(value, "boss") ? 1 : !SDL_strcasecmp(value, "start") ? 0 : 2;
+				s->training_point = !SDL_strcasecmp(value, "boss");
 				return true;
 			}
 			return false;
 		}
-		if (!SDL_strcasecmp(name, "ship"))
+		if (!SDL_strcasecmp(name, "esper"))
 			return parse_int(value, 0, 2, &s->training_ship);
-		if (!SDL_strcasecmp(name, "style"))
+		if (!SDL_strcasecmp(name, "power"))
+			return parse_int(value, 0, 4, &s->training_power);
+		if (!SDL_strcasecmp(name, "barrier"))
 		{
-			if (!SDL_strcasecmp(value, "shot") || !SDL_strcasecmp(value, "laser"))
+			if (!SDL_strcasecmp(value, "full") || !SDL_strcasecmp(value, "start"))
 			{
-				s->training_laser = !SDL_strcasecmp(value, "laser");
+				s->training_max_bombs = !SDL_strcasecmp(value, "full");
 				return true;
 			}
 			return false;
 		}
-		if (!SDL_strcasecmp(name, "power"))
-		{
-			/* (0-4, or on_pace) */
-			if (!SDL_strcasecmp(value, "on_pace"))
-			{
-				s->training_power = 5;
-				return true;
-			}
-			return parse_int(value, 0, 4, &s->training_power);
-		}
-		if (!SDL_strcasecmp(name, "max_bombs"))
-			return parse_bool(value, &s->training_max_bombs);
 		if (!SDL_strcasecmp(name, "retry_on_miss"))
 			return parse_bool(value, &s->training_retry);
 		if (!SDL_strcasecmp(name, "speed"))
@@ -755,20 +744,16 @@ const char *settings_save(const settings *s, const char *path)
 	fprintf(file, "voices = %d\n\n", s->voices_volume);
 
 	fputs("[training]\n", file);
-	fputs("; the main menu's TRAINING: the stage, 0-12 (1-1 ... 1-6, 2-1 ... 2-6, 12 2-7: the second loop's Area 7),\n"
-		"; and the place in it: start or boss (2-7: boss, Hachi, or true_last_boss, Hibachi)\n", file);
+	fputs("; the main menu's TRAINING: the esper, 0-2 (Yusuke, J-B 5th, Irori); the stage, 0-7, by its place in the\n"
+		"; order: 0 the 1st (the esper's own), 1 and 2 the 2nd (one of the other two stages each), 3 and 4 the 3rd,\n"
+		"; 5-7 the 4th to the 6th; and the place in it: start or boss\n", file);
+	fprintf(file, "esper = %d\n", s->training_ship);
 	fprintf(file, "stage = %d\n", s->training_stage);
-	fprintf(file, "place = %s\n", s->training_point == 2 ? "true_last_boss" : s->training_point ? "boss" : "start");
-	fputs("; the ship, 0-2 (types A, B, C), and its style (shot or laser)\n", file);
-	fprintf(file, "ship = %d\n", s->training_ship);
-	fprintf(file, "style = %s\n", s->training_laser ? "laser" : "shot");
-	fputs("; the power, 0-4 (levels 1-4, 4 MAX: the shot and the laser both) or on_pace (what a player has there from\n"
-		"; the power-ups on the way); max_bombs: 6 bombs, else 3\n", file);
-	if (s->training_power == 5)
-		fputs("power = on_pace\n", file);
-	else
-		fprintf(file, "power = %d\n", s->training_power);
-	fprintf(file, "max_bombs = %s\n", bool_text(s->training_max_bombs));
+	fprintf(file, "place = %s\n", s->training_point ? "boss" : "start");
+	fputs("; the power, 0-4 (levels 1-4, 4 MAX: the shot and the power shot both); the barrier: full, or start (as a\n"
+		"; game starts)\n", file);
+	fprintf(file, "power = %d\n", s->training_power);
+	fprintf(file, "barrier = %s\n", s->training_max_bombs ? "full" : "start");
 	fputs("; a miss: back to the place at once\n", file);
 	fprintf(file, "retry_on_miss = %s\n", bool_text(s->training_retry));
 	fputs("; the game's speed, 50 to 100 (%) in steps of 10: slower to learn a place (the sound slowed with it)\n", file);

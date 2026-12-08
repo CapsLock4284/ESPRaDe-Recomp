@@ -12,7 +12,7 @@ in a window with its sound, and it runs exactly as the original does on MAME's 6
 5th stage, and 120,000 each losing lives and continuing, and with two players), the Japanese version too. The window port is DoDonPachi Recomp's:
 its options menu (Escape, or the gamepad's View button), a main menu with replays, achievements and statistics, high
 scores kept, free play, the arcade's difficulty from the menu, and side panels made for ESP Ra.De. (the esper's power
-and barrier, the cubes, the score multiplier; see `TODO.md` for what is still to come: training).
+and barrier, the cubes, the score multiplier), and training.
 
 You need your own ROM set: MAME's `esprade` (World, 1998 4/22 International Ver.). No ROMs, and nothing extracted
 from them, are part of this repository.
@@ -106,9 +106,21 @@ contents in `esprade.dat` beside the program; it reads that from then on.
 The window port has DoDonPachi Recomp's window and video settings, sound, controls (keys and gamepads, remappable), the
 EEPROM, save states, fast forward, free play, the high scores kept, replays, MAME's cheat files and the main and options
 menus, the side panels (below), the hitbox and bullet points, P1 / P2 INVINCIBLE, and 20 achievements and lifetime
-statistics of ESP Ra.De.'s own (below). Not yet for ESP Ra.De. (`ports/sdl2/later.c`): training and `--playtest`, and
+statistics of ESP Ra.De.'s own and training (below). Not yet for ESP Ra.De. (`ports/sdl2/later.c`): `--playtest`, and
 the test mode's settings other than the difficulty (GAME OPTIONS > DIFFICULTY). Controls: Z button A (the shot), X
 button B (the laser), C button C (the guard barrier), V autofire, 1 start, 5 coin, F2 the test switch; Esc the menu.
+
+Training (TRAINING on the main menu): any stage from its start or at its boss (from its WARNING, as the boss
+comes), by its place in the order, since a stage is harder the later it comes: the 1st is always the esper's own
+stage, the 2nd and 3rd one of the other two each, the 4th to the 6th always the same. The esper, the power (levels 1
+to MAX, the shot and the power shot both) and the barrier (full, or as a game starts) are chosen. The game is played
+there unseen from its reset (well under two seconds), clearing each stage on the way as the game itself does, so
+the stage comes with its intro, its graphics and its place in the order as in a game played through; there the run
+is made a fresh one (score 0, the lives, the next extra life and the cubes as a game starts). It is kept as a save
+state: RETRY TRAINING in the options goes back to it, and with RETRY ON MISS a miss goes back to it a second later.
+SPEED plays the game slower, 50% to 100% in steps of 10, the game the same frame for frame. Training games don't
+count for high scores, the stages' bests, achievements or statistics. Its choices are kept in `[training]` in
+`esprade.ini`.
 
 The side panels (SETTINGS > GRAPHICS > SIDE PANELS: CLASSIC, GADGETS or OFF), on a screen wider than the game, read
 the game's memory and never touch it. Left: the esper (the character, the shot's and the power shot's power level and

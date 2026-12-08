@@ -115,12 +115,12 @@ typedef struct
 	bool show_fps;              /* the FPS meter over the picture's corner (main.c; F9) */
 	int rotate;                 /* ROTATE_NONE, ROTATE_RIGHT (90 degrees clockwise), ROTATE_LEFT */
 	/* [training] (the main menu's TRAINING: training.h) */
-	int training_stage;         /* 0-12: 1-1 ... 2-6, 2-7 (the hidden Area 7) */
-	int training_point;         /* 0 the stage's start, 1 its boss, 2 the true last boss (2-7's) */
-	int training_ship;          /* 0-2: types A, B, C */
-	bool training_laser;        /* the style: laser, or shot */
-	int training_power;         /* 0-4: levels 1-4, MAX; 5 ON PACE (training.h) */
-	bool training_max_bombs;    /* 6 bombs (the most), or 3 */
+	int training_stage;         /* 0-7: the place in the order and the stage there (training.h's choices) */
+	int training_point;         /* 0 the stage's start, 1 its boss */
+	int training_ship;          /* the esper, 0-2: Yusuke, J-B 5th, Irori */
+	bool training_laser;        /* (DoDonPachi's style: none here, kept so the port's code stays the same) */
+	int training_power;         /* 0-4: the shot's and the power shot's level, 1-4 and MAX */
+	bool training_max_bombs;    /* the barrier full; else as a game starts */
 	bool training_retry;        /* a miss: back to the place at once */
 	int training_speed;         /* 50-100 (steps of 10): the game's frames shown slower, its sound with them */
 	/* [sound] */

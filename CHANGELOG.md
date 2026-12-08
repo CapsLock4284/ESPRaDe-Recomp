@@ -4,6 +4,16 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
 
 ## Unreleased
 
+### Added
+- **Training** (main menu > TRAINING, as DoDonPachi Recomp's): any stage from its start or at its boss (from its
+  WARNING), by its place in the order, since ESP Ra.De.'s stages get harder the later they come: 1ST STAGE (the
+  esper's own), 2ND and 3RD (each of the other two), 4TH to 6TH. Choose the esper, the power (1 to MAX) and the
+  barrier (FULL, or AS AT START). The game is played there unseen from its reset in well under two seconds, each
+  stage on the way cleared as the game itself clears it, so the stage comes with its intro and graphics as in a game
+  played through; there the run starts fresh (score 0, the lives, extra life and cubes as a game starts). RETRY
+  TRAINING, RETRY ON MISS and SPEED (50-100%) as in DoDonPachi Recomp. Training games don't count for high scores,
+  bests, achievements or statistics. Its choices are kept in `[training]` in esprade.ini.
+
 ### Changed
 - **Replays begin at their own game** (the owner's idea, as DoDonPachi Recomp's and DonPachi Recomp's): a Start
   outside a game (the attract mode, the title, the ranking after a game over) now resets the board and takes it

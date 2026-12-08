@@ -188,11 +188,19 @@ full, so no label or value may run into another.
   - [x] achievements and statistics (05-12-2026: game_watch.c, achievements.c, stats.c): 20 achievements of ESP
         Ra.De.'s own, the totals, records, each stage and each esper; checked headless with tests/player.h's games
         (an INVINCIBLE one clearing all six stages, a mortal one losing lives and continuing)
-  - [ ] training (owner: the stage order matters: a stage played first is not the same as when it is played
+  - [x] training (owner: the stage order matters: a stage played first is not the same as when it is played
         second or third, its enemies and bullets harder later; ESP Ra.De.'s order also starts with the esper's own
-        stage, $102566). To decide: training by the stage's place in the order (2nd, 3rd, ...) with the stage
-        chosen from those that can be there, or by the stage with its place chosen; a place reached in real play
-        (a save state from a game) is the surest way to get each stage as it is at that place
+        stage, $102566). Done 07-12-2026 (training.c), by the stage's place in the order: 1ST (the esper's own),
+        2ND and 3RD each of the other two (the order table at $4FCA: a list of 5 per esper and the other order 10
+        bytes on), 4TH-6TH; START or BOSS (from its WARNING, the music's #7); the esper, the power (1-MAX) and the
+        barrier (FULL or AS AT START). Played there unseen from the reset by the game's own clears (the order's
+        pointer $1025A8 set to the chosen list, then $102408 bits 0-1 set as each stage on the way begins): setting
+        the stage straight to place 2 and up left its graphics unloaded (the CAVE logo's tiles), so each stage comes
+        with its intro and place as in a game played through. All 48 checked headless, World and Japanese (each
+        stage's music, picture and boss, 0.3-2 s). The score's HUD digits ($1022F0, 4 pairs) blanked with the score
+        set to 0 (the game draws them only as points come in, func_0423EC)
+  - [ ] training: a MID-BOSS place (stage 3's mid-boss has its own music, #4), and ON PACE power as DoDonPachi
+        Recomp's (the power-ups of the way)
   - [ ] --playtest
   - [x] the player's README for the release (ports/sdl2/release/README.txt: ESP Ra.De.'s controls, features and
         files), and tools/make_release.ps1 / .sh (ESPRaDe-<version>-win64.zip, -linux-x64.tar.gz), 04-12-2026

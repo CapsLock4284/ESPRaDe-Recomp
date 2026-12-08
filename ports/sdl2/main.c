@@ -9,9 +9,9 @@
  *    DoDonPachi Recomp's window port (ports/sdl2/main.c), with ESP Ra.De.'s memory (game_memory.h): the window and
  *    its video settings (scaling, the CRT look, the pixel-art scalers, rotation), the sound, the controls, the
  *    EEPROM, the save states, fast forward, free play, the high scores, replays, MAME's cheat files, the main menu
- *    and the options menu (menu.h), the side panels (widgets.h, gadgets.h). Not yet for ESP Ra.De. (later.c):
- *    training, achievements, statistics, the hitbox, the port's own cheats and --playtest; the test mode's
- *    settings set from the menus (the difficulty, the auto-fire: ESP Ra.De.'s EEPROM is laid out its own way).
+ *    and the options menu (menu.h), the side panels (widgets.h, gadgets.h), training (training.h), achievements,
+ *    statistics, the hitbox and the port's own cheats. Not yet for ESP Ra.De. (later.c): --playtest, and the test
+ *    mode's settings set from the menus other than the difficulty (ESP Ra.De.'s EEPROM is laid out its own way).
  *
  *    Usage: esprade [--settings PATH] [--rom PATH] [--scale N] [--monitor N] [--no-sound] [--eeprom PATH]
  *                    [--cheats FILE] [--cheat NAME ...] [--list-cheats]

@@ -1,59 +1,66 @@
 /**
  *    Name:        training.h
  *    Description: the main menu's TRAINING: the game started straight at a chosen place (a stage's start or its
- *                 boss, in either loop), with the ship, its style, power and bombs chosen, as a save state to go back
- *                 to
+ *                 boss), the stage chosen by its place in the order the esper plays them, with the esper, its power
+ *                 and its barrier chosen, as a save state to go back to
  *    Version:     0.1.0 (draft)
- *    Created:     18-11-2026
+ *    Created:     07-12-2026
  *
- *    NOT YET MADE FOR ESP RA.DE.: DoDonPachi Recomp's header as it is, its functions nothing for now (later.c)
  *    license:BSD-3-Clause
- *    DonPachi Recomp's training (ports/sdl2/training.h), made again for DoDonPachi. The game is run there unseen and
- *    unheard, as fast as it goes: from the board's reset, a coin and Start, the ship and style chosen on the select
- *    screen; stage 1-1 played with the ship kept from harm ($102CCA held, as tests/slowdown_check's INVINCIBLE), not
- *    firing, to its end, where the stage and loop are set ($101978, $10197A) as it is cleared so that the game's next
- *    stage is the place's (2-1: 1-6's, so that the game goes through the loop's end into the second; 2-7, the hidden
- *    Area 7: 2-6's). A boss: from its WARNING, as the boss's music begins on the sound chip's voice 0 (the owner's
- *    reference, 20-11-2026: before, the scroll's end, up to 24 s into some fights). 2-7's boss Hachi: as it comes in,
- *    after its speech (38.6 s); its true last boss Hibachi: Hachi shot down on the way (the ship at MAX, firing from
- *    below its middle, about 5 minutes of the game's), then from Hibachi's WARNING. There the player's run is made a
- *    fresh one: score 0, 3 lives, the bombs and power chosen, the guard taken off.
+ *    DoDonPachi Recomp's training (ports/sdl2/training.h), made again for ESP Ra.De. The order matters there (the
+ *    owner, 05-12-2026: a stage played first is not the one it is played second or third): each esper plays its own
+ *    stage first (A Houoh High School Yusuke's, B the Shopping Mall at Night J-B 5th's, C the Bay Area Irori's), then
+ *    the other two in one of two orders (the program's table at $4FCA, a pointer for each esper to its two lists of
+ *    5: the arcade takes the list at random, or as button B or C held at the player select says), then stages 4-6 the
+ *    same for all. The game keeps the stage being played ($102566), its place in the order ($1025A6: the stages are
+ *    harder later in it) and a pointer to the next in the list ($1025A8). So a place is reached as the game itself
+ *    would: run unseen from the board's reset, a coin and Start, the esper chosen, and as the game's play begins the
+ *    pointer set to the order chosen and each stage cleared at once as it begins (its byte at $102408 set as by its
+ *    boss going down), until the place's: the game's own clear sets each next one up, its intro, graphics and place
+ *    in the order, as in a game played through (checked: each stage's music, its picture and its boss's coming).
+ *    The boss: from its WARNING, as the boss's music (#7) begins, the esper kept from harm and not firing on the
+ *    way. There the run is made a fresh one: score 0 (the HUD's digits blanked with it), the lives, the next extra
+ *    life and the cubes as a game starts, the power and barrier chosen, a moment without harm.
  */
 #ifndef ESPRADE_TRAINING_H
 #define ESPRADE_TRAINING_H
 
 #include <stdbool.h>
 
-/* the places: a stage's start, its boss (from its warning), and in 2-7 (the second loop's hidden Area 7) the true
-   last boss, Hibachi, after its boss Hachi (2-7 has no START: its start is a speech) */
+/* the places in a stage: its start, its boss (from its WARNING). TRAINING_TRUE_LAST: DoDonPachi's, none here */
 enum { TRAINING_START, TRAINING_BOSS, TRAINING_TRUE_LAST, TRAINING_POINTS };
 
-#define TRAINING_STAGES 13          /* 1-1 ... 1-6, 2-1 ... 2-6, 2-7 */
-#define TRAINING_AREA_7 12          /* 2-7: Hachi, then Hibachi */
+/* the stage choices: by their place in the order, the 2nd and 3rd each one of the other two stages (which also
+   decides the order): 0 the 1st, 1-2 the 2nd, 3-4 the 3rd, 5-7 the 4th to the 6th */
+#define TRAINING_STAGES 8
+#define TRAINING_AREA_7 -1          /* (DoDonPachi's 2-7: none here) */
 #define TRAINING_MAX_POWER 4        /* the power: 0-3 levels 1-4, 4 MAX */
-#define TRAINING_POWER_ON_PACE 5    /* the power a player would have there: training_on_pace */
+#define TRAINING_POWER_ON_PACE 5    /* (DoDonPachi's: not offered here) */
 
 typedef struct
 {
-	int stage;                  /* 0-12 (loop * 6 + stage; 12 2-7) */
-	int point;                  /* TRAINING_START, TRAINING_BOSS; TRAINING_TRUE_LAST (2-7's) */
-	int ship;                   /* 0-2: types A, B, C */
-	bool laser;                 /* the style: laser (true) or shot */
-	int power;                  /* 0-4: levels 1-4, MAX (both the shot and the laser); TRAINING_POWER_ON_PACE */
-	bool max_bombs;             /* the most the ship can carry (6), all full; else 3 */
+	int stage;                  /* 0-7: a stage choice (above) */
+	int point;                  /* TRAINING_START, TRAINING_BOSS */
+	int ship;                   /* the esper, 0-2: Yusuke, J-B 5th, Irori */
+	bool laser;                 /* (DoDonPachi's style: none here) */
+	int power;                  /* 0-4: the shot's and the power shot's level, 1-4 and MAX */
+	bool max_bombs;             /* the barrier full; else as a game starts */
 } training_setup;
 
 /* The game run to the place: NULL (the game is there, between frames: the port saves its state), or what went
    wrong. The game is reset first */
 const char *training_prepare(const training_setup *setup);
 
-/* The place a stage has for 'point' (2-7: its boss or the true last boss, no start; the others: no true last boss) */
+/* The place a stage has for 'point' (START or BOSS) */
 int training_place(int stage, int point);
 
-/* The place's name for the screen ("STAGE 2-3 BOSS", "STAGE 2-7 HIBACHI") */
+/* A stage choice for an esper, for the menu ("2ND  BAY AREA", "5TH") */
+const char *training_stage_text(int esper, int stage);
+
+/* The place's name for the screen ("3RD STAGE  MALL BOSS") */
 const char *training_name(const training_setup *setup);
 
-/* ON PACE: the power (0-4) a player has at the place from the power-ups on the way there, none missed */
+/* (DoDonPachi's ON PACE: MAX here) */
 int training_on_pace(int stage, int point);
 
 /* Player 1's lives left (the one in play counted): a miss is when they go down (retry on miss) */

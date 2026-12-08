@@ -113,7 +113,7 @@ for f in ports/sdl2/menu.c ports/sdl2/settings.c ports/sdl2/later.c ports/sdl2/p
 		ports/sdl2/hiscore.c ports/sdl2/ui_sound.c ports/sdl2/crash_log.c runtime/port/scaler.c runtime/port/updater.c \
 		runtime/port/paths.c runtime/port/file_save.c ports/sdl2/widgets.c ports/sdl2/gadgets.c \
 		runtime/port/gadget_canvas.c ports/sdl2/hitbox.c ports/sdl2/own_cheats.c ports/sdl2/game_watch.c \
-		ports/sdl2/achievements.c ports/sdl2/stats.c; do
+		ports/sdl2/achievements.c ports/sdl2/stats.c ports/sdl2/training.c; do
 	echo "$ROOT/$f $OBJ/$(echo "$f" | sed 's|/|_|g;s|\.c$|.o|')" >> "$OUT/list.txt"
 done
 compile_list "$CFLAGS"

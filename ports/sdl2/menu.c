@@ -107,7 +107,7 @@ static const char *const item_labels[] = {
 	"ROTATE", "STICK DEADZONE", "SAVE STATE", "LOAD STATE", "GAME OPTIONS", "CHEATS", "SLOWDOWN", "CRT",
 	"STATE SLOT", "FILTER", "C BUTTON AUTO FIRE", "INPUT TIMING", "FREE PLAY", "SAVE HIGH SCORES", "SKIP WARNING",
 	"FPS METER", "RENDERER", "SIDE PANELS", "START GAME", "SETTINGS", "MAIN MENU", "MAIN MENU AT START",
-	"TRAINING", "STAGE", "PLACE", "SHIP", "STYLE", "POWER", "BOMBS", "RETRY ON MISS", "START TRAINING",
+	"TRAINING", "STAGE", "PLACE", "ESPER", "STYLE", "POWER", "BARRIER", "RETRY ON MISS", "START TRAINING",
 	"RETRY TRAINING", "TRAINING MENU", "REPLAYS", "WATCH", "DELETE", "YES, DELETE IT", "NO", "YES", "NO",
 	"STOP REPLAY", "HITBOX", "AURA", "ACHIEVEMENTS", "STATISTICS", "UPDATE", "YES, UPDATE", "NOT NOW",
 	"CHECK FOR UPDATES", "DIFFICULTY", "SOUND", "MUSIC", "EFFECTS", "VOICES", "SPEED", "BULLETS", "VERSION: WORLD",
@@ -188,9 +188,8 @@ static void build_items(void)
 	item_count = 0;
 	if (page == PAGE_FRONT)
 	{
-		/* (ESP Ra.De.: no TRAINING yet: later.c) */
-		static const int front_items[] = { ITEM_VERSION, ITEM_START_GAME, ITEM_REPLAYS, ITEM_ACHIEVEMENTS,
-			ITEM_STATISTICS, ITEM_SETTINGS, ITEM_QUIT };
+		static const int front_items[] = { ITEM_VERSION, ITEM_START_GAME, ITEM_TRAINING, ITEM_REPLAYS,
+			ITEM_ACHIEVEMENTS, ITEM_STATISTICS, ITEM_SETTINGS, ITEM_QUIT };
 
 		if (update_found)
 			items[item_count++] = ITEM_UPDATE;    /* (first: seen at once) */
@@ -228,8 +227,9 @@ static void build_items(void)
 	}
 	else if (page == PAGE_TRAINING)
 	{
-		static const int training_items[] = { ITEM_T_STAGE, ITEM_T_POINT, ITEM_T_SHIP, ITEM_T_STYLE, ITEM_T_POWER,
-			ITEM_T_BOMBS, ITEM_T_SPEED, ITEM_T_RETRY, ITEM_T_START, ITEM_BACK };
+		/* (ESP Ra.De.'s: the esper first, the stages it plays in their order depending on it; no style) */
+		static const int training_items[] = { ITEM_T_SHIP, ITEM_T_STAGE, ITEM_T_POINT, ITEM_T_POWER, ITEM_T_BOMBS,
+			ITEM_T_SPEED, ITEM_T_RETRY, ITEM_T_START, ITEM_BACK };
 
 		add_items(training_items, sizeof(training_items) / sizeof(training_items[0]));
 	}
@@ -481,11 +481,9 @@ static void change(int item, int step, bool wrap)
 		break;
 	case ITEM_T_POINT:
 		/* (START and BOSS; 2-7: BOSS, Hachi, and TRUE LAST BOSS, Hibachi) */
-		in_use->training_point = file->training_point = in_use->training_stage == TRAINING_AREA_7
-			? (training_place(in_use->training_stage, in_use->training_point) == TRAINING_TRUE_LAST
-				? TRAINING_BOSS : TRAINING_TRUE_LAST)
-			: (training_place(in_use->training_stage, in_use->training_point) == TRAINING_BOSS
-				? TRAINING_START : TRAINING_BOSS);
+		in_use->training_point = file->training_point
+			= training_place(in_use->training_stage, in_use->training_point) == TRAINING_BOSS
+				? TRAINING_START : TRAINING_BOSS;
 		break;
 	case ITEM_T_SHIP:
 		in_use->training_ship = file->training_ship = cycle(in_use->training_ship, 3, step, wrap);
@@ -495,7 +493,8 @@ static void change(int item, int step, bool wrap)
 		break;
 	case ITEM_T_POWER:
 		/* (1-4, MAX, ON PACE) */
-		in_use->training_power = file->training_power = cycle(in_use->training_power, 6, step, wrap);
+		in_use->training_power = file->training_power = cycle(in_use->training_power, TRAINING_MAX_POWER + 1, step,
+			wrap);    /* (1-4, MAX: ESP Ra.De. has no ON PACE) */
 		break;
 	case ITEM_T_BOMBS:
 		in_use->training_max_bombs = file->training_max_bombs = !in_use->training_max_bombs;
@@ -1734,24 +1733,19 @@ static void item_value(int item, char *out, size_t size)
 		snprintf(out, size, "%s", s->bullets ? "ON" : "OFF");
 		break;
 	case ITEM_T_STAGE:
-		if (s->training_stage == TRAINING_AREA_7)
-			snprintf(out, size, "2-7");    /* (the second loop's hidden Area 7) */
-		else
-			snprintf(out, size, "%d-%d", s->training_stage / 6 + 1, s->training_stage % 6 + 1);
+		snprintf(out, size, "%s", training_stage_text(s->training_ship, s->training_stage));    /* ("2ND  BAY AREA") */
 		break;
 	case ITEM_T_POINT:
+		snprintf(out, size, "%s", training_place(s->training_stage, s->training_point) == TRAINING_BOSS ? "BOSS"
+			: "START");
+		break;
+	case ITEM_T_SHIP:
 	{
-		const int point = training_place(s->training_stage, s->training_point);
+		static const char *const espers[3] = { "YUSUKE", "J-B 5TH", "IRORI" };
 
-		if (s->training_stage == TRAINING_AREA_7)
-			snprintf(out, size, "%s", point == TRAINING_TRUE_LAST ? "HIBACHI (TLB)" : "HACHI");
-		else
-			snprintf(out, size, "%s", point == TRAINING_BOSS ? "BOSS" : "START");
+		snprintf(out, size, "%s", espers[s->training_ship % 3]);
 		break;
 	}
-	case ITEM_T_SHIP:
-		snprintf(out, size, "TYPE-%c", 'A' + s->training_ship);
-		break;
 	case ITEM_T_STYLE:
 		snprintf(out, size, "%s", s->training_laser ? "LASER" : "SHOT");
 		break;
@@ -1775,7 +1769,7 @@ static void item_value(int item, char *out, size_t size)
 		snprintf(out, size, "%d%%%s", s->training_speed, s->training_speed == 100 ? " (ARCADE)" : "");
 		break;
 	case ITEM_T_BOMBS:
-		snprintf(out, size, "%s", s->training_max_bombs ? "6 (MAX)" : "3");
+		snprintf(out, size, "%s", s->training_max_bombs ? "FULL" : "AS AT START");    /* (the barrier) */
 		break;
 	case ITEM_T_RETRY:
 		snprintf(out, size, "%s", s->training_retry ? "ON" : "OFF");
@@ -2297,20 +2291,21 @@ static const char *item_help(int item)
 		return "WORLD OR JAPAN (THE ORIGINAL JAPANESE RELEASE). JAPAN NEEDS MAME'S ESPRADEJ.ZIP ONCE. EACH KEEPS ITS "
 			"OWN HIGH SCORES, STAGE BESTS AND ARCADE SETTINGS.";
 	case ITEM_TRAINING:
-		return "PRACTISE ANY STAGE, 1-1 TO 2-7: FROM ITS START OR ITS BOSS, WITH YOUR CHOICE OF SHIP, STYLE AND POWER.";
+		return "PRACTISE ANY STAGE AT ANY PLACE IN THE ORDER: FROM ITS START OR ITS BOSS, WITH YOUR CHOICE OF ESPER AND "
+			"POWER.";
 	case ITEM_T_STAGE:
-		return "THE STAGE TO PRACTISE: 1-1 TO 1-6 THE FIRST LOOP, 2-1 TO 2-6 THE SECOND (HARDER), 2-7 THE HIDDEN ONE.";
+		return "THE STAGE BY ITS PLACE IN THE ORDER, AS HARD AS THERE: THE 1ST IS THE ESPER'S OWN, THE 2ND AND 3RD EITHER "
+			"OF THE OTHER TWO, THEN THE 4TH TO THE 6TH.";
 	case ITEM_T_POINT:
-		return "WHERE TO START: THE STAGE'S START, OR ITS BOSS FROM THE WARNING. 2-7: HACHI, OR THE TRUE LAST BOSS "
-			"HIBACHI.";
+		return "WHERE TO START: THE STAGE'S START, OR ITS BOSS FROM THE WARNING.";
 	case ITEM_T_SHIP:
-		return "TYPE-A: FAST, NARROW SHOT. TYPE-B: ITS SHOT TURNS AS YOU MOVE. TYPE-C: SLOW, WIDE SPREAD SHOT.";
+		return "THE ESPER: ITS OWN STAGE COMES FIRST, SO IT DECIDES THE ORDER OF THE FIRST THREE.";
 	case ITEM_T_STYLE:
 		return "SHOT: THE SHOT IS THE STRONGER WEAPON. LASER: THE LASER IS (WITH ITS AURA). EVERY SHIP HAS BOTH.";
 	case ITEM_T_POWER:
-		return "THE POWER TO START WITH. ON PACE: AS IF EVERY POWER-UP ON THE WAY THERE WAS TAKEN.";
+		return "THE SHOT'S AND THE POWER SHOT'S LEVEL TO START WITH: 1 TO 4, OR MAX.";
 	case ITEM_T_BOMBS:
-		return "3 BOMBS, OR 6: THE MOST THE GAME ALLOWS.";
+		return "THE GUARD BARRIER'S ENERGY: AS A GAME STARTS, OR FULL.";
 	case ITEM_T_SPEED:
 		return "THE GAME'S SPEED, 50% TO 100% (THE ARCADE'S), TO LEARN A HARD PART SLOWER. SHOWN AT THE PICTURE'S FOOT.";
 	case ITEM_T_RETRY:
