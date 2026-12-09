@@ -70,7 +70,10 @@ full, so no label or value may run into another.
       home versions' soundtrack in place of the arcade's music, from the .zip of .wavs the community shares (as Final
       Burn Alpha/Neo did; OGG/FLAC maybe later): the port seeing which song the game starts and playing the file
       instead, the game itself untouched. The player's own files, never in the repo. DoDonPachi too, if its home
-      versions' music is shared the same way
+      versions' music is shared the same way. ESP Ra.De.: parked (the owner, 09-12-2026): no PS1 or Saturn version;
+      its only home release is ESP Ra.De. Psi (Switch, PS4, 2019, M2), whose audio we can't get out. Its arranged
+      mode is on a CD, "ESP Ra.De. Psi Drive Waves 2019" (SweepRecord, 2020: the 20 arranged tracks): a player's own
+      rip of it would be the one source, if someone asks
 - [x] **Replays from their own game, not the board's switch-on** (the owner, 07-12-2026, as DoDonPachi Recomp's,
       after its v0.10.0 and DonPachi Recomp's v0.19.0): main.c's quick_start, on a Start outside a game ($102409 bit
       7, the attract mode and the ranking; or the mode 4, the title with a credit in; not the test mode, its mode $D
@@ -104,7 +107,10 @@ full, so no label or value may run into another.
       (main.c), so it is one that is made and then crashes: on Windows AUTO asks for Direct3D 12. To ask: their
       esprade.log / crash log and the card and Windows version. And a guard whatever the cause: the renderer's
       name written to the settings as the window opens and cleared after its first frames shown, so a start that
-      never got there starts the next time with SOFTWARE (and says so in the log and the menu)
+      never got there starts the next time with SOFTWARE (and says so in the log and the menu). The guard done
+      09-12-2026 (main.c, renderer_guard_start: esprade.renderer beside the program, from just before the window
+      until 120 pictures shown or a proper exit; checked headless on Linux: kept by a kill, gone after the
+      pictures); the cause still to find from their log
 
 ## Next
 
