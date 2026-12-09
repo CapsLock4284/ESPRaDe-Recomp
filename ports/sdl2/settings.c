@@ -447,10 +447,23 @@ static bool take(settings *s, const char *section, const char *name, char *value
 			}
 			return false;
 		}
-		if (!SDL_strcasecmp(name, "esper"))
+		/* (ship, style, power = on_pace and max_bombs: the keys v0.2.0 wrote, DoDonPachi Recomp's, before ESP Ra.De.
+		   had training: read as the esper, nothing, MAX and the barrier, and written as those from then on) */
+		if (!SDL_strcasecmp(name, "esper") || !SDL_strcasecmp(name, "ship"))
 			return parse_int(value, 0, 2, &s->training_ship);
+		if (!SDL_strcasecmp(name, "style"))
+			return true;
 		if (!SDL_strcasecmp(name, "power"))
+		{
+			if (!SDL_strcasecmp(value, "on_pace"))
+			{
+				s->training_power = 4;
+				return true;
+			}
 			return parse_int(value, 0, 4, &s->training_power);
+		}
+		if (!SDL_strcasecmp(name, "max_bombs"))
+			return parse_bool(value, &s->training_max_bombs);
 		if (!SDL_strcasecmp(name, "barrier"))
 		{
 			if (!SDL_strcasecmp(value, "full") || !SDL_strcasecmp(value, "start"))
