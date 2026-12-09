@@ -6,7 +6,7 @@
 #              drawn through a game (tests/panels_shot: classic and gadgets), the game played through, its slowdown frame by frame against the last run's (tests/slowdown_check), and the game
 #              against MAME's 68000 (tools/cref/cref_timed: one player kept from harm, one losing lives and
 #              continuing, two players), every game frame's VBLANK and board the same. The port's
-#              replays, training and HQ music aren't made for ESP Ra.De. yet: their checks come with them. A line a
+#              HQ music isn't made for ESP Ra.De. yet: its check comes with it. A line a
 #              check at the end, PASS, FAIL or SKIP; its exit code 0 when none failed
 # Version:     0.1.0
 # Created:     03-12-2026
