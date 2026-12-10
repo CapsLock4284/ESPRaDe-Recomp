@@ -2,6 +2,19 @@
 
 What has changed in each release of ESP Ra.De. Recomp, newest first.
 
+## Unreleased
+
+### Fixed
+- **The log names where a crash happened**: the file (the program, SDL2.dll, or a graphics driver's or Windows'
+  DLL) and the place in it; before, every crash was called "the program's", even one in a driver. And the start's
+  steps are logged before they're taken (the exclusive full screen, the renderer being made), so a start that
+  crashes on an old card's driver shows which step it was (Cave68kSDK #1).
+
+### Added
+- **The achievements' descriptions in the HELP gadget**: with an achievement chosen on the ACHIEVEMENTS page, the
+  side panel's HELP shows what it asks for and when it was earned (LumenCrest's idea, DoDonPachi Recomp #13: ESP Ra.De.'s longest were cut off), and a
+  description too long for the page's line scrolls along it.
+
 ## v0.3.0 (2026-12-09)
 
 ### Added
