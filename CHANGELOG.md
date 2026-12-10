@@ -2,7 +2,7 @@
 
 What has changed in each release of ESP Ra.De. Recomp, newest first.
 
-## Unreleased
+## v0.3.1 (2026-12-10)
 
 ### Fixed
 - **The test mode's settings lost** (as DonPachi Recomp #9): choosing a version whose ROM set isn't there (NO
@@ -15,8 +15,9 @@ What has changed in each release of ESP Ra.De. Recomp, newest first.
 
 ### Added
 - **The achievements' descriptions in the HELP gadget**: with an achievement chosen on the ACHIEVEMENTS page, the
-  side panel's HELP shows what it asks for and when it was earned (LumenCrest's idea, DoDonPachi Recomp #13: ESP Ra.De.'s longest were cut off), and a
-  description too long for the page's line scrolls along it.
+  side panel's HELP shows what it asks for and when it was earned (LumenCrest's idea, DoDonPachi Recomp #13), and a
+  description too long for the page's line scrolls along it (four of ESP Ra.De.'s were cut off). The page's list
+  sits a little lower, clear of the EARNED line.
 
 ## v0.3.0 (2026-12-09)
 
